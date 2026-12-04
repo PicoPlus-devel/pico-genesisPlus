@@ -236,8 +236,10 @@ endif()
 # HSTX (pico_hdmi) = RGB555, PicoDVI = RGB444. See gwenesis/gwenesis_port.h.
 # Same condition as the HSTX macro in pico_shared/FrensHelpers.h: all four
 # HSTX pins configured (BoardConfigs only sets them for HSTX-capable boards
-# when USE_HSTX=1 and FORCE_DVI=0; HSTX pins are never GPIO 0).
-if(GPIOHSTXD0 AND GPIOHSTXD1 AND GPIOHSTXD2 AND GPIOHSTXCK)
+# when USE_HSTX=1 and FORCE_DVI=0; HSTX pins are never GPIO 0), or the SPI LCD
+# back-end (FRENS_LCD, HW_CONFIG 19), which has the same RGB555 framebuffer
+# and runs on core1 from SRAM as well.
+if((GPIOHSTXD0 AND GPIOHSTXD1 AND GPIOHSTXD2 AND GPIOHSTXCK) OR FRENS_LCD)
     target_compile_definitions(${projectname} PUBLIC GWENESIS_PIXEL_FMT=555)
     # HSTX: sound synthesis is offloaded to core1 (the pico_hdmi background
     # task); core0 keeps a shadow of the YM2612 timers for status reads.

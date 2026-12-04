@@ -15,6 +15,7 @@ Based on [Gwenesis](https://github.com/bzhxx/gwenesis) by bzhxx, with the Sega C
 
 **Picture and sound**
 - 60 Hz HDMI output with sound on boards with HSTX video. Other boards use the PicoDVI driver at 77.1 Hz, and games run slower there. See [Supported boards](#supported-boards).
+- On the Fruit Jam, the [Fruit Jam Touch Deck](#fruit-jam-touch-deck) display instead of a monitor.
 - Screen modes with and without scanlines, [frame skip](#frame-skip) and a framerate display.
 - On the Fruit Jam, sound also through the built-in speaker and the headphone jack, with volume control and a VU meter on the board's LEDs. On the Pimoroni Pico DV Demo Base and the Murmulator M1, sound through the line-out jack. On the Olimex RP2040-PICO-PC, sound also through the audio jack. On the Pico Computer 3 and the PCB for the Waveshare RP2350-PiZero, sound through HDMI or the audio jack.
 
@@ -46,7 +47,7 @@ Wiring depends on the board. The hardware is the same as for the NES emulator, s
 
 | Board | Setup instructions |
 | ----- | ------------------ |
-| Adafruit Fruit Jam | [Fruit Jam](https://github.com/PicoPlus-devel/pico-infonesPlus/blob/main/README.md#adafruit-fruit-jam) |
+| Adafruit Fruit Jam, also with the Fruit Jam Touch Deck | [Fruit Jam](https://github.com/PicoPlus-devel/pico-infonesPlus/blob/main/README.md#adafruit-fruit-jam) |
 | Pico 2 on a breadboard with Adafruit breakouts, or on the PicoNES PCB | [Adafruit hardware and breadboard](https://github.com/PicoPlus-devel/pico-infonesPlus/blob/main/README.md#raspberry-pi-pico-or-pico-2-setup-with-adafruit-hardware-and-breadboard), [PicoNES PCB](#picones-pcb) |
 | Adafruit Metro RP2350 | [Metro RP2350](https://github.com/PicoPlus-devel/pico-infonesPlus/blob/main/README.md#adafruit-metro-rp2350) |
 | Pimoroni Pico DV Demo Base | [Pimoroni Pico DV Demo Base](https://github.com/PicoPlus-devel/pico-infonesPlus/blob/main/README.md#raspberry-pi-pico-or-pico-2-setup-for-pimoroni-pico-dv-demo-base) |
@@ -67,6 +68,7 @@ Ready-made `.uf2` files for all of these are on the [releases page](https://gith
 | Board | Video output | Build command | Release binary |
 | ----- | ------------ | ------------- | -------------- |
 | Adafruit [Fruit Jam](https://www.adafruit.com/product/6200) — **recommended** | HSTX, 60 Hz | `./bld.sh -c8` | `picogenesisPlus_AdafruitFruitJam_arm_piousb.uf2` |
+| Adafruit [Fruit Jam](https://www.adafruit.com/product/6200) with the [Fruit Jam Touch Deck 2.8"](https://www.adafruit.com/product/6562) | 320x240 display, see [below](#fruit-jam-touch-deck) | `./bld.sh -c19` | `picogenesisPlus_AdafruitFruitJamTouchDeck_arm_piousb.uf2` |
 | Pico 2 or Pimoroni Pico Plus 2 on a breadboard or on the [PicoNES PCB](#picones-pcb), with an [Adafruit DVI breakout](https://www.adafruit.com/product/4984) + microSD breakout | HSTX, 60 Hz | `./bld.sh -c2 -2` | `picogenesisPlus_AdafruitDVISD_pico2_arm.uf2` |
 | Same, but with a Pico 2 W — *untested* | HSTX, 60 Hz | `./bld.sh -c2 -2 -w` | `picogenesisPlus_AdafruitDVISD_pico2_w_arm.uf2` |
 | Adafruit Metro RP2350 | HSTX, 60 Hz | `./bld.sh -c5` | `picogenesisPlus_AdafruitMetroRP2350_arm.uf2` |
@@ -81,6 +83,10 @@ Ready-made `.uf2` files for all of these are on the [releases page](https://gith
 | Murmulator M1 — *untested* | PicoDVI, 77.1 Hz, runs slower | `./bld.sh -c12 -2` | `picogenesisPlus_MurmulatorM1_pico2_arm.uf2` |
 
 Boards marked *untested* build and are released, but have not been tried on real hardware. The Spotpear and Murmulator boards also have no setup section in the table above: wire the Spotpear board according to [its own documentation](https://spotpear.com/index/product/detail/id/1207.html), and for the Murmulator boards see [murmulator.ru](https://murmulator.ru/) and [#150](https://github.com/PicoPlus-devel/pico-infonesPlus/issues/150).
+
+### Fruit Jam Touch Deck
+
+The [Adafruit Fruit Jam Touch Deck 2.8"](https://www.adafruit.com/product/6562) is a 320x240 display that plugs onto the Fruit Jam. The picture is shown on the display at its original size, without scaling or scanlines, and there is no HDMI output. Audio is output through the speaker or the headphone jack of the Fruit Jam. The touch screen and the buttons of the Touch Deck are not used. USB controllers connect to the two USB-A ports of the Fruit Jam. The USB-C port of the Fruit Jam appears on a computer as a serial port that carries the emulator's log messages, and in [USB drive mode](#usb-drive-mode) also as a drive.
 
 > [!WARNING]
 > **Only HSTX boards deliver proper 60 Hz output and universal monitor compatibility; non‑HSTX (PicoDVI) builds set the refresh rate to 77.1 Hz and may be rejected by some displays.**  
@@ -396,7 +402,8 @@ By default the RP2350 is overclocked to 384 MHz on boards with HSTX video and to
 the others. These are the clocks the emulator is developed and tested with.
 
 On HW_CONFIG 2 (Pimoroni Pico Plus 2 or a Pico 2 with Adafruit DVI breakout, also on the
-PicoNES PCB) and HW_CONFIG 8 (Adafruit Fruit Jam), the settings menu has an optional
+PicoNES PCB), HW_CONFIG 8 (Adafruit Fruit Jam) and HW_CONFIG 19 (Adafruit Fruit Jam with the
+Touch Deck), the settings menu has an optional
 overclock, **Run CPU at high clock**, that raises the clock to 504 MHz at a core voltage of
 1.70 V. It is only offered in the settings menu of the rom browser, not during a game, and
 the board restarts to apply it. It is not offered on the other boards.
@@ -442,6 +449,7 @@ Points to note:
 - Gamepads on the GPIO controller ports, and USB controllers on boards that have a second USB port for them, keep working while the card is mounted.
 - A board with only one USB port needs that port for the computer, and is powered through it, so a USB controller cannot be attached at the same time and the cables cannot be exchanged while the emulator is running. Connect the board to the computer first and open the screen with a gamepad on a GPIO controller port. 
 - The card must be readable when the screen is opened. A missing or unreadable card is reported instead.
+- On the Fruit Jam with the Touch Deck (HW_CONFIG 19), the USB-C port is also the serial port for log messages. Entering and leaving USB drive mode disconnects and reconnects the port for about a second, as the drive is added to it and removed again.
 
 
 ## While a game is running

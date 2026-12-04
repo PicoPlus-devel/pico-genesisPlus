@@ -161,7 +161,7 @@ static uint16_t wiipad_raw_cached = 0;
  * flash interface to match. Off by default. */
 #define EMULATOR_MAX_CLOCKFREQ_KHZ 504000
 #define MAX_VOLTAGE VREG_VOLTAGE_1_70
-#define OVERCLOCK_SETTING (HW_CONFIG == 2 || HW_CONFIG == 8)
+#define OVERCLOCK_SETTING (HW_CONFIG == 2 || HW_CONFIG == 8 || HW_CONFIG == 19)
 #endif
 #ifndef OVERCLOCK_SETTING
 #define OVERCLOCK_SETTING 0
@@ -189,7 +189,7 @@ const int8_t g_settings_visibility_md[MOPT_COUNT] = {
     [MOPT_FONT_COLOR]                = 1,
     [MOPT_FONT_BACK_COLOR]           = 1,
     [MOPT_FRUITJAM_VUMETER]          = ENABLE_VU_METER,
-    [MOPT_FRUITJAM_VOLUME_CONTROL]   = (HW_CONFIG == 8),
+    [MOPT_FRUITJAM_VOLUME_CONTROL]   = (HW_CONFIG == 8 || HW_CONFIG == 19),
     [MOPT_DMG_PALETTE]               = 0,  // Game Boy only
     [MOPT_BORDER_MODE]               = 0,  // NES only
     [MOPT_RAPID_FIRE_ON_A]           = 0,
@@ -822,9 +822,11 @@ static void updateButtonState()
                 {
                     printf("Using DVIAudio\n");
                 }
-#else
+#elif !FRENS_LCD
                 settings.flags.useExtAudio = 0;
 #endif
+                // On the LCD (FRENS_LCD) sound always goes to the DAC: there is no HDMI audio to
+                // switch to, and its sink would feed the I2S ring from core1.
             }
 #if ENABLE_VU_METER
             else if (pushed & RIGHT)
@@ -844,14 +846,14 @@ static void updateButtonState()
             }
             else if (pushed & LEFT)
             {
-#if HW_CONFIG == 8
+#if HW_CONFIG == 8 || HW_CONFIG == 19
                 settings.fruitjamVolumeLevel = std::max(-63, settings.fruitjamVolumeLevel - 1);
                 EXT_AUDIO_SETVOLUME(settings.fruitjamVolumeLevel);
 #endif
             }
             else if (pushed & RIGHT)
             {
-#if HW_CONFIG == 8
+#if HW_CONFIG == 8 || HW_CONFIG == 19
                 settings.fruitjamVolumeLevel = std::min(23, settings.fruitjamVolumeLevel + 1);
                 EXT_AUDIO_SETVOLUME(settings.fruitjamVolumeLevel);
 #endif
@@ -1520,7 +1522,7 @@ void __not_in_flash_func(emulate)()
             fpsString[nchars++] = '0' + (fps / 10) % 10;
             fpsString[nchars++] = '0' + (fps % 10);
 
-#if HSTX
+#if FRENS_HDMI
             // Append the HSTX auto-resync count so display glitches are visible.
             fpsString[nchars++] = ' ';
             fpsString[nchars++] = 'R';
@@ -2244,7 +2246,7 @@ int main()
     printf("Build date: %s\n", __DATE__);
     printf("Build time: %s\n", __TIME__);
     printf("CPU freq: %d kHz\n", clock_get_hz(clk_sys) / 1000);
-#if HSTX
+#if FRENS_HDMI
     printf("HSTX freq: %d kHz\n", clock_get_hz(clk_hstx) / 1000);
 #endif
     printf("Stack size: %d bytes\n", PICO_STACK_SIZE);
