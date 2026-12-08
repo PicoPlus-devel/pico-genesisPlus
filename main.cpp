@@ -61,13 +61,8 @@ static uint64_t fps = 0;
 static int fpsFrameCount = 0;
 static char fpsString[16] = "00";
 static int fpsStringLen = 2;
-#if HSTX
-#define fpsfgcolor 0      // black (RGB555)
-#define fpsbgcolor 0x7FFF // white (RGB555)
-#else
-#define fpsfgcolor 0     // black (RGB444)
-#define fpsbgcolor 0xFFF // white (RGB444)
-#endif
+#define fpsfgcolor FRENS_RGB(0, 0, 0)       // black
+#define fpsbgcolor FRENS_RGB(255, 255, 255) // white
 
 #define MARGINTOP 0
 #define MARGINBOTTOM 0
@@ -503,12 +498,7 @@ int ProcessAfterFrameIsRendered()
 #if NES_PIN_CLK != -1
     nespad_read_start();
 #endif
-    auto count =
-#if !HSTX
-        dvi_->getFrameCounter();
-#else
-        hstx_getframecounter();
-#endif
+    auto count = Frens::Video::frameCount();
     auto onOff = hw_divider_s32_quotient_inlined(count, 60) & 1;
     Frens::blinkLed(onOff);
 #if NES_PIN_CLK != -1
@@ -992,14 +982,7 @@ static void bridgeVUOnly(int16_t l, int16_t r)
 #else
 static void audioOutDVI(int16_t l, int16_t r)
 {
-    auto &ring = dvi_->getAudioRingBuffer();
-    if (ring.getWritableSize() < 1)
-    {
-        return;
-    }
-    auto p = ring.getWritePointer();
-    *p = {l, r};
-    ring.advanceWritePointer(1);
+    Frens::Video::audioPush(l, r); // dropped when the ring is full
 }
 #endif
 
@@ -1263,11 +1246,7 @@ extern "C"
 
 static inline uint16_t *framebufferLine(int line)
 {
-#if HSTX
-    return hstx_getlineFromFramebuffer(line);
-#else
-    return &Frens::framebuffer[line * SCREENWIDTH];
-#endif
+    return Frens::Video::fbLine(line);
 }
 
 /* FPS overlay: drawn straight into the framebuffer after the frame. */
