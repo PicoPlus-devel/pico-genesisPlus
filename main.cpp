@@ -10,6 +10,8 @@
 #include "ff.h"
 #include "tusb.h"
 #include "gamepad.h"
+#include "gpio_gamepad.h"
+#include "pwm_audio.h"
 #include "menu.h"
 #include "nespad.h"
 #include "wiipad.h"
@@ -61,13 +63,8 @@ static uint64_t fps = 0;
 static int fpsFrameCount = 0;
 static char fpsString[16] = "00";
 static int fpsStringLen = 2;
-#if HSTX
-#define fpsfgcolor 0      // black (RGB555)
-#define fpsbgcolor 0x7FFF // white (RGB555)
-#else
-#define fpsfgcolor 0     // black (RGB444)
-#define fpsbgcolor 0xFFF // white (RGB444)
-#endif
+#define fpsfgcolor FRENS_RGB(0, 0, 0)       // black
+#define fpsbgcolor FRENS_RGB(255, 255, 255) // white
 
 #define MARGINTOP 0
 #define MARGINBOTTOM 0
@@ -161,7 +158,7 @@ static uint16_t wiipad_raw_cached = 0;
  * flash interface to match. Off by default. */
 #define EMULATOR_MAX_CLOCKFREQ_KHZ 504000
 #define MAX_VOLTAGE VREG_VOLTAGE_1_70
-#define OVERCLOCK_SETTING (HW_CONFIG == 2 || HW_CONFIG == 8)
+#define OVERCLOCK_SETTING (HW_CONFIG == 2 || HW_CONFIG == 8 || HW_CONFIG == 19)
 #endif
 #ifndef OVERCLOCK_SETTING
 #define OVERCLOCK_SETTING 0
@@ -189,7 +186,7 @@ const int8_t g_settings_visibility_md[MOPT_COUNT] = {
     [MOPT_FONT_COLOR]                = 1,
     [MOPT_FONT_BACK_COLOR]           = 1,
     [MOPT_FRUITJAM_VUMETER]          = ENABLE_VU_METER,
-    [MOPT_FRUITJAM_VOLUME_CONTROL]   = (HW_CONFIG == 8),
+    [MOPT_FRUITJAM_VOLUME_CONTROL]   = (HW_CONFIG == 8 || HW_CONFIG == 19),
     [MOPT_DMG_PALETTE]               = 0,  // Game Boy only
     [MOPT_BORDER_MODE]               = 0,  // NES only
     [MOPT_RAPID_FIRE_ON_A]           = 0,
@@ -503,12 +500,7 @@ int ProcessAfterFrameIsRendered()
 #if NES_PIN_CLK != -1
     nespad_read_start();
 #endif
-    auto count =
-#if !HSTX
-        dvi_->getFrameCounter();
-#else
-        hstx_getframecounter();
-#endif
+    auto count = Frens::Video::frameCount();
     auto onOff = hw_divider_s32_quotient_inlined(count, 60) & 1;
     Frens::blinkLed(onOff);
 #if NES_PIN_CLK != -1
@@ -612,7 +604,7 @@ void toggleScreenMode()
    The SELECT bit is deliberately left in place, so every in-game SELECT+...
    hotkey keeps working. The button is only withheld while START is held down,
    so SELECT+START opens the settings menu without pressing it on the way out. */
-static inline int selectDoublesAs(int bits, int button)
+static constexpr int selectDoublesAs(int bits, int button)
 {
     return ((bits & SELECT) && !(bits & START)) ? (bits | button) : bits;
 }
@@ -732,6 +724,24 @@ static inline int nesPadButtons(int pad)
 }
 #endif
 
+#if FRENS_GPIO_GAMEPAD
+/* PicoPocket has four face buttons: Y doubles as Genesis C, following
+   the NES pad's Select-as-a-game-button convention. X is Start. */
+static constexpr int mapPicoPocketButtons(uint32_t b)
+{
+    using Btn = io::GamePadState::Button;
+    int v = (b & Btn::LEFT ? LEFT : 0) |
+            (b & Btn::RIGHT ? RIGHT : 0) |
+            (b & Btn::UP ? UP : 0) |
+            (b & Btn::DOWN ? DOWN : 0) |
+            (b & Btn::A ? A : 0) |
+            (b & Btn::B ? (B | HOT1) : 0) |
+            (b & Btn::SELECT ? SELECT : 0) |
+            (b & Btn::START ? START : 0);
+    return selectDoublesAs(v, C);
+}
+#endif
+
 /* Refresh button_state[] (active low, M X Y Z S A C B R L D U) and run the
    in-game hotkeys. Called once per frame from ProcessAfterFrameIsRendered(),
    right after the pads have been polled: none of the sources changes anywhere
@@ -750,6 +760,10 @@ static void updateButtonState()
             usbConnected = gp.isConnected();
         }
         int v = mapUsbButtons(gp);
+#if FRENS_GPIO_GAMEPAD
+        if (i == 0)
+            v |= mapPicoPocketButtons(io::readGpioGamePad());
+#endif
 
 #if NES_PIN_CLK != -1
         // When USB controller is connected both NES ports act as controller 2
@@ -822,9 +836,11 @@ static void updateButtonState()
                 {
                     printf("Using DVIAudio\n");
                 }
-#else
+#elif !FRENS_LCD
                 settings.flags.useExtAudio = 0;
 #endif
+                // On the LCD (FRENS_LCD) sound always goes to the DAC: there is no HDMI audio to
+                // switch to, and its sink would feed the I2S ring from core1.
             }
 #if ENABLE_VU_METER
             else if (pushed & RIGHT)
@@ -844,14 +860,14 @@ static void updateButtonState()
             }
             else if (pushed & LEFT)
             {
-#if HW_CONFIG == 8
+#if HW_CONFIG == 8 || HW_CONFIG == 19
                 settings.fruitjamVolumeLevel = std::max(-63, settings.fruitjamVolumeLevel - 1);
                 EXT_AUDIO_SETVOLUME(settings.fruitjamVolumeLevel);
 #endif
             }
             else if (pushed & RIGHT)
             {
-#if HW_CONFIG == 8
+#if HW_CONFIG == 8 || HW_CONFIG == 19
                 settings.fruitjamVolumeLevel = std::min(23, settings.fruitjamVolumeLevel + 1);
                 EXT_AUDIO_SETVOLUME(settings.fruitjamVolumeLevel);
 #endif
@@ -990,16 +1006,11 @@ static void bridgeVUOnly(int16_t l, int16_t r)
 #else
 static void audioOutDVI(int16_t l, int16_t r)
 {
-    auto &ring = dvi_->getAudioRingBuffer();
-    if (ring.getWritableSize() < 1)
-    {
-        return;
-    }
-    auto p = ring.getWritePointer();
-    *p = {l, r};
-    ring.advanceWritePointer(1);
+    Frens::Video::audioPush(l, r); // dropped when the ring is full
 }
 #endif
+
+#define GENESIS_LCD_PWM (FRENS_LCD && PWM_AUDIO_IS_ENABLED && !EXT_AUDIO_IS_ENABLED)
 
 /* Backlog the drift trim aims to hold in each sink. Two things eat into
    it. Within a frame, core1 may only synthesize up to the per-line
@@ -1036,7 +1047,9 @@ static int sinkFillPermille()
         return 1000 + (used - I2S_TARGET_FRAMES) * 6; /* saturates ~80 frames off */
     }
 #endif
-#if HSTX
+#if GENESIS_LCD_PWM
+    return 1000 + ((int)pwm_audio_queued_frames() - (int)PWM_AUDIO_TARGET_FRAMES) * 6;
+#elif HSTX
     return 1000 + ((int)hstx_di_queue_get_level() - DI_TARGET_PACKETS) * 25;
 #else
     auto &ring = dvi_->getAudioRingBuffer();
@@ -1079,7 +1092,10 @@ static void primeAudioSink()
         return;
     }
 #endif
-#if HSTX
+#if GENESIS_LCD_PWM
+    for (uint32_t i = pwm_audio_queued_frames(); i < PWM_AUDIO_TARGET_FRAMES; i++)
+        pwm_audio_push(0, 0);
+#elif HSTX
     /* Whole packets only: hstx_push_audio_sample batches 4 samples. */
     for (uint32_t p = hstx_di_queue_get_level(); p < DI_TARGET_PACKETS; p++)
     {
@@ -1197,7 +1213,11 @@ static uint32_t dbgDiMin = UINT32_MAX, dbgDiMax = 0;
 
 static inline void __not_in_flash_func(noteDiLevel)()
 {
+#if GENESIS_LCD_PWM
+    uint32_t di = pwm_audio_queued_frames() / 4u; // report four-sample units
+#else
     uint32_t di = hstx_di_queue_get_level();
+#endif
     if (di < dbgDiMin)
         dbgDiMin = di;
     if (di > dbgDiMax)
@@ -1261,11 +1281,7 @@ extern "C"
 
 static inline uint16_t *framebufferLine(int line)
 {
-#if HSTX
-    return hstx_getlineFromFramebuffer(line);
-#else
-    return &Frens::framebuffer[line * SCREENWIDTH];
-#endif
+    return Frens::Video::fbLine(line);
 }
 
 /* FPS overlay: drawn straight into the framebuffer after the frame. */
@@ -1520,7 +1536,7 @@ void __not_in_flash_func(emulate)()
             fpsString[nchars++] = '0' + (fps / 10) % 10;
             fpsString[nchars++] = '0' + (fps % 10);
 
-#if HSTX
+#if FRENS_HDMI
             // Append the HSTX auto-resync count so display glitches are visible.
             fpsString[nchars++] = ' ';
             fpsString[nchars++] = 'R';
@@ -2244,7 +2260,7 @@ int main()
     printf("Build date: %s\n", __DATE__);
     printf("Build time: %s\n", __TIME__);
     printf("CPU freq: %d kHz\n", clock_get_hz(clk_sys) / 1000);
-#if HSTX
+#if FRENS_HDMI
     printf("HSTX freq: %d kHz\n", clock_get_hz(clk_hstx) / 1000);
 #endif
     printf("Stack size: %d bytes\n", PICO_STACK_SIZE);
