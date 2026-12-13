@@ -10,6 +10,8 @@
 #include "ff.h"
 #include "tusb.h"
 #include "gamepad.h"
+#include "gpio_gamepad.h"
+#include "pwm_audio.h"
 #include "menu.h"
 #include "nespad.h"
 #include "wiipad.h"
@@ -602,7 +604,7 @@ void toggleScreenMode()
    The SELECT bit is deliberately left in place, so every in-game SELECT+...
    hotkey keeps working. The button is only withheld while START is held down,
    so SELECT+START opens the settings menu without pressing it on the way out. */
-static inline int selectDoublesAs(int bits, int button)
+static constexpr int selectDoublesAs(int bits, int button)
 {
     return ((bits & SELECT) && !(bits & START)) ? (bits | button) : bits;
 }
@@ -722,6 +724,24 @@ static inline int nesPadButtons(int pad)
 }
 #endif
 
+#if FRENS_GPIO_GAMEPAD
+/* PicoPocket has four face buttons: Y doubles as Genesis C, following
+   the NES pad's Select-as-a-game-button convention. X is Start. */
+static constexpr int mapPicoPocketButtons(uint32_t b)
+{
+    using Btn = io::GamePadState::Button;
+    int v = (b & Btn::LEFT ? LEFT : 0) |
+            (b & Btn::RIGHT ? RIGHT : 0) |
+            (b & Btn::UP ? UP : 0) |
+            (b & Btn::DOWN ? DOWN : 0) |
+            (b & Btn::A ? A : 0) |
+            (b & Btn::B ? (B | HOT1) : 0) |
+            (b & Btn::SELECT ? SELECT : 0) |
+            (b & Btn::START ? START : 0);
+    return selectDoublesAs(v, C);
+}
+#endif
+
 /* Refresh button_state[] (active low, M X Y Z S A C B R L D U) and run the
    in-game hotkeys. Called once per frame from ProcessAfterFrameIsRendered(),
    right after the pads have been polled: none of the sources changes anywhere
@@ -740,6 +760,10 @@ static void updateButtonState()
             usbConnected = gp.isConnected();
         }
         int v = mapUsbButtons(gp);
+#if FRENS_GPIO_GAMEPAD
+        if (i == 0)
+            v |= mapPicoPocketButtons(io::readGpioGamePad());
+#endif
 
 #if NES_PIN_CLK != -1
         // When USB controller is connected both NES ports act as controller 2
@@ -986,6 +1010,8 @@ static void audioOutDVI(int16_t l, int16_t r)
 }
 #endif
 
+#define GENESIS_LCD_PWM (FRENS_LCD && PWM_AUDIO_IS_ENABLED && !EXT_AUDIO_IS_ENABLED)
+
 /* Backlog the drift trim aims to hold in each sink. Two things eat into
    it. Within a frame, core1 may only synthesize up to the per-line
    watermark core0 publishes, so a paced chunk is a small hole (~23
@@ -1021,7 +1047,9 @@ static int sinkFillPermille()
         return 1000 + (used - I2S_TARGET_FRAMES) * 6; /* saturates ~80 frames off */
     }
 #endif
-#if HSTX
+#if GENESIS_LCD_PWM
+    return 1000 + ((int)pwm_audio_queued_frames() - (int)PWM_AUDIO_TARGET_FRAMES) * 6;
+#elif HSTX
     return 1000 + ((int)hstx_di_queue_get_level() - DI_TARGET_PACKETS) * 25;
 #else
     auto &ring = dvi_->getAudioRingBuffer();
@@ -1064,7 +1092,10 @@ static void primeAudioSink()
         return;
     }
 #endif
-#if HSTX
+#if GENESIS_LCD_PWM
+    for (uint32_t i = pwm_audio_queued_frames(); i < PWM_AUDIO_TARGET_FRAMES; i++)
+        pwm_audio_push(0, 0);
+#elif HSTX
     /* Whole packets only: hstx_push_audio_sample batches 4 samples. */
     for (uint32_t p = hstx_di_queue_get_level(); p < DI_TARGET_PACKETS; p++)
     {
@@ -1182,7 +1213,11 @@ static uint32_t dbgDiMin = UINT32_MAX, dbgDiMax = 0;
 
 static inline void __not_in_flash_func(noteDiLevel)()
 {
+#if GENESIS_LCD_PWM
+    uint32_t di = pwm_audio_queued_frames() / 4u; // report four-sample units
+#else
     uint32_t di = hstx_di_queue_get_level();
+#endif
     if (di < dbgDiMin)
         dbgDiMin = di;
     if (di > dbgDiMax)

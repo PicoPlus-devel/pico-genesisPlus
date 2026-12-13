@@ -260,7 +260,10 @@ if((GPIOHSTXD0 AND GPIOHSTXD1 AND GPIOHSTXD2 AND GPIOHSTXCK) OR FRENS_LCD)
     # BIOS and CD audio layers. HSTX builds only, like the core1 sound engine
     # the CD audio rides on; at run time also PSRAM only (main.cpp), since
     # every CD buffer lives there. -DGENESIS_SEGACD=0 leaves it out.
-    if (NOT DEFINED GENESIS_SEGACD)
+    if (HW_CONFIG EQUAL 20 AND NOT PSRAM_CS_PIN)
+        # PicoPocket: no PSRAM, so no Sega CD
+        set(GENESIS_SEGACD 0)
+    elseif (NOT DEFINED GENESIS_SEGACD)
         set(GENESIS_SEGACD 1 CACHE STRING "Sega CD and MD+ support (HSTX builds)")
     endif()
     if (GENESIS_SEGACD)

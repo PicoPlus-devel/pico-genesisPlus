@@ -16,6 +16,7 @@ Based on [Gwenesis](https://github.com/bzhxx/gwenesis) by bzhxx, with the Sega C
 **Picture and sound**
 - 60 Hz HDMI output with sound on boards with HSTX video. Other boards use the PicoDVI driver at 77.1 Hz, and games run slower there. See [Supported boards](#supported-boards).
 - On the Fruit Jam, the [Fruit Jam Touch Deck](#fruit-jam-touch-deck) display instead of a monitor.
+- The [PicoPocket and PicoPocket Royale](#picopocket-and-picopocket-royale) handhelds, with their own display, buttons and speaker.
 - Screen modes with and without scanlines, [frame skip](#frame-skip) and a framerate display.
 - On the Fruit Jam, sound also through the built-in speaker and the headphone jack, with volume control and a VU meter on the board's LEDs. On the Pimoroni Pico DV Demo Base and the Murmulator M1, sound through the line-out jack. On the Olimex RP2040-PICO-PC, sound also through the audio jack. On the Pico Computer 3 and the PCB for the Waveshare RP2350-PiZero, sound through HDMI or the audio jack.
 
@@ -56,6 +57,7 @@ Wiring depends on the board. The hardware is the same as for the NES emulator, s
 | Olimex RP2040-PICO-PC with a Pico 2 | [Olimex RP2040-PICO-PC](#olimex-rp2040-pico-pc) |
 | Pico Computer 3 | [Pico Computer 3](#pico-computer-3) |
 | PCB for the Waveshare RP2350-PiZero | [PCB with Waveshare RP2350-PiZero](#pcb-with-waveshare-rp2350-pizero) |
+| PicoPocket and PicoPocket Royale handhelds | [PicoPocket and PicoPocket Royale](#picopocket-and-picopocket-royale) |
 
 
 
@@ -76,6 +78,7 @@ Ready-made `.uf2` files for all of these are on the [releases page](https://gith
 | [Olimex RP2040-PICO-PC](#olimex-rp2040-pico-pc) with a Pico 2 | HSTX, 60 Hz | `./bld.sh -c15` | `picogenesisPlus_OlimexPicoPC_arm.uf2` |
 | [Pico Computer 3](#pico-computer-3) — *untested* | HSTX, 60 Hz | `./bld.sh -c17` | `picogenesisPlus_PicoComputer3_arm.uf2` |
 | [PCB for the Waveshare RP2350-PiZero](#pcb-with-waveshare-rp2350-pizero) | HSTX, 60 Hz | `./bld.sh -c18` | `picogenesisPlus_WaveShareRP2350PiZeroLiuPCB_arm_piousb.uf2` |
+| [PicoPocket and PicoPocket Royale](https://github.com/Megazoids-Hut/PicoPocket-Royale) handhelds | 320x240 display, see [below](#picopocket-and-picopocket-royale) | `./bld.sh -c20` | `picogenesisPlus_PicoPocket_arm.uf2` |
 | Pimoroni [Pico DV Demo Base](https://shop.pimoroni.com/products/pimoroni-pico-dv-demo-base?variant=39494203998291) | PicoDVI, 77.1 Hz, runs slower | `./bld.sh -c1 -2` | `picogenesisPlus_PimoroniDVI_pico2_arm.uf2` |
 | Waveshare RP2350-Zero on the [PicoNES Mini PCB](#picones-mini-pcb) | PicoDVI, 77.1 Hz, runs slower | `./bld.sh -c6 -2` | `picogenesisPlus_WaveShareRP2350ZeroWithPCB_arm.uf2` |
 | Waveshare RP2350-USB-A, on its own or on the [PicoNES Micro PCB](#picones-micro-pcb) | PicoDVI, 77.1 Hz, runs slower | `./bld.sh -c9` | `picogenesisPlus_WaveShare2350USBA_arm_piousb.uf2` |
@@ -90,12 +93,22 @@ Boards marked *untested* build and are released, but have not been tried on real
 
 The [Adafruit Fruit Jam Touch Deck 2.8"](https://www.adafruit.com/product/6562) is a 320x240 display that plugs onto the Fruit Jam. The picture is shown on the display at its original size, without scaling or scanlines, and there is no HDMI output. Audio is output through the speaker or the headphone jack of the Fruit Jam. The touch screen and the buttons of the Touch Deck are not used. USB controllers connect to the two USB-A ports of the Fruit Jam. The USB-C port of the Fruit Jam appears on a computer as a serial port that carries the emulator's log messages, and in [USB drive mode](#usb-drive-mode) also as a drive.
 
+### PicoPocket and PicoPocket Royale
+
+The [PicoPocket and PicoPocket Royale](https://github.com/Megazoids-Hut/PicoPocket-Royale) are handhelds by Megazoid's Hut, built around a Raspberry Pi Pico 2, with a 320x240 display, a D-pad, four buttons, a speaker and a microSD card slot. Both use the same file, `picogenesisPlus_PicoPocket_arm.uf2`. The picture is shown on the display at its original size. Sound comes from the speaker, and on the PicoPocket Royale also from the headphone jack, at a fixed level; there is no volume setting.
+
+- **Buttons:** A, B and Y are Genesis A, B and C, and X is Start. Y also acts as SELECT for the [in-game shortcuts](#while-a-game-is-running), so Y + X opens the settings menu.
+- **Colors:** the display of the PicoPocket (2 inch) needs its colors inverted, the display of the PicoPocket Royale (2.8 inch) does not. Colors are not inverted by default. If the picture looks like a photographic negative, set **Invert Colors** in the settings menu to ON. The choice is stored in `/lcd.txt` on the SD card and applies to every emulator and to [pico-bootLoader](https://github.com/PicoPlus-devel/pico-bootLoader). The file can also be written on a computer: the line `INVERT=1` inverts the colors, `INVERT=0` does not.
+- **Limits:** the handhelds have no PSRAM and 4 MB of flash. Games are written to flash before they start, games larger than the free flash do not start, and Sega CD discs are not supported.
+
 > [!WARNING]
 > **Only HSTX boards deliver proper 60 Hz output and universal monitor compatibility; non‑HSTX (PicoDVI) builds set the refresh rate to 77.1 Hz and may be rejected by some displays.**  
 > The high refresh rate on non-HSTX boards is related to the high overclocking of the RP2350.
 > This can't be lowered using PicoDVI. See [#4](https://github.com/PicoPlus-devel/pico-genesisPlus/issues/4)
 > If you experience problems, try using a **different monitor or TV**.  
 > **Games also run slower on these boards**, see [Speed on PicoDVI boards](#speed-on-picodvi-boards).
+
+Support for these handhelds was contributed by Gavin Knight ([DynaMight1124](https://github.com/DynaMight1124)).
 
 ### Speed on PicoDVI boards
 
