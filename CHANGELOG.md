@@ -6,6 +6,8 @@
 # General Info
 
 
+Besides HDMI, LCD screens are supported, starting with the Fruit Jam Touch Deck and the PicoPocket handhelds.
+
 [Binaries for each configuration and PCB design are at the end of this page](#downloads___).
 
 Only RP2350 (pico 2 based boards) supported. Works best with [Adafruit Fruit Jam](https://www.adafruit.com/product/6200)

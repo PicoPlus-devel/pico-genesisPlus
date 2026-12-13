@@ -1,6 +1,6 @@
 # Pico-genesisPlus
 
-A Sega Genesis/Mega Drive emulator for the Raspberry Pi Pico 2 (RP2350). It plays games from an SD card and puts the picture on your TV or monitor over HDMI. Connect a game controller, pick a game from the menu and play.
+A Sega Genesis/Mega Drive emulator for the Raspberry Pi Pico 2 (RP2350). It plays games from an SD card and puts the picture on your TV or monitor over HDMI. Besides HDMI, LCD screens are supported, starting with the [Fruit Jam Touch Deck](#fruit-jam-touch-deck) and the [PicoPocket handhelds](#picopocket-and-picopocket-royale). Connect a game controller, pick a game from the menu and play.
 
 Based on [Gwenesis](https://github.com/bzhxx/gwenesis) by bzhxx, with the Sega CD hardware from [PicoDrive](https://github.com/irixxxx/picodrive).
 
