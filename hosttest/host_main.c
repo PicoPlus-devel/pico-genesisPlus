@@ -31,6 +31,10 @@ Sega CD / MD+ (port/scd.h):
                                 those frames (sampled at the end of each
                                 run); GEN_SCD_PRG_DUMP / GEN_SCD_RAM_DUMP
                                 =<file> write PRG-RAM / work RAM at the end
+    GEN_OP_HIST=<file>          count the opcodes each 68000 executes, to
+                                <file>.main / <file>.sub (any game);
+                                GEN_OP_HIST_FRAMES=from:to limits it;
+                                hosttest/ophist.py summarises them
     GEN_SCD_BIOS=<file>         the BIOS; otherwise GEN_SCD_BIOS_DIR=<dir>
                                 is searched as the firmware searches /bios
     GEN_SCD_BRM=<file>          backup RAM to load and write back
@@ -339,6 +343,7 @@ extern int gwcd_m68k_idle;         /* port/scd.c */
    GEN_SCD_PRG_DUMP=<file> also writes PRG-RAM at the end, for a
    disassembler. */
 extern void (*gwcd_s68k_sample)(unsigned int pc, unsigned int cycles);
+extern unsigned long long *m68k_op_hist, *s68k_op_hist; /* GEN_OP_HIST */
 extern void (*gwcd_m68k_sample)(unsigned int pc, unsigned int mclk);
 static uint32_t *prof_cycles; /* per 16-byte block of the sub CPU's map */
 static uint32_t *prof_main;   /* the same for the main CPU (master clocks) */
@@ -1089,9 +1094,27 @@ int main(int argc, char **argv)
         gwcd_s68k_sample = prof_sample;
         gwcd_m68k_sample = prof_main_sample;
     }
+    /* GEN_OP_HIST=<file>: opcodes executed by each CPU, written as
+       <file>.main and <file>.sub (65536 little-endian uint64 each);
+       GEN_OP_HIST_FRAMES="from:to" limits the count to those frames.
+       hosttest/ophist.py turns them into per-handler figures. */
+    const char *op_hist = getenv("GEN_OP_HIST");
+    unsigned long long *op_hist_main = NULL, *op_hist_sub = NULL;
+    int op_from = 0, op_to = 0x7FFFFFFF;
+    if (op_hist) {
+        op_hist_main = calloc(0x10000, sizeof(unsigned long long));
+        op_hist_sub = calloc(0x10000, sizeof(unsigned long long));
+        if (getenv("GEN_OP_HIST_FRAMES"))
+            sscanf(getenv("GEN_OP_HIST_FRAMES"), "%d:%d", &op_from, &op_to);
+    }
     const char *disc_swaps = getenv("GEN_SCD_DISC");
     for (int frame = 0; frame < total_frames; frame++) {
         current_frame_no = frame;
+        if (op_hist) {
+            int on = frame >= op_from && frame < op_to;
+            m68k_op_hist = on ? op_hist_main : NULL;
+            s68k_op_hist = on ? op_hist_sub : NULL;
+        }
 
         /* GEN_SCD_DISC="f:n,...": the settings menu's disc change */
         for (const char *v = disc_swaps; v && *v; v = strchr(v, ',') ? strchr(v, ',') + 1 : NULL) {
@@ -1127,6 +1150,21 @@ int main(int argc, char **argv)
     }
 
     prof_report();
+    if (op_hist) {
+        static const char *const sfx[2] = {"main", "sub"};
+        unsigned long long *const tab[2] = {op_hist_main, op_hist_sub};
+        m68k_op_hist = s68k_op_hist = NULL;
+        for (int c = 0; c < 2; c++) {
+            char path[1024];
+            snprintf(path, sizeof(path), "%s.%s", op_hist, sfx[c]);
+            FILE *f = fopen(path, "wb");
+            if (f) {
+                fwrite(tab[c], sizeof(unsigned long long), 0x10000, f);
+                fclose(f);
+            }
+            free(tab[c]);
+        }
+    }
     wav_close(&wav_mixed);
     wav_close(&wav_ym);
     wav_close(&wav_psg);

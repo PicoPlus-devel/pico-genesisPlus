@@ -1,11 +1,16 @@
 #include <stdio.h>
 #include <string.h>
 #include <malloc.h> /* printSramHeadroom */
+#include <climits> /* INT_MAX, claimSramHeap */
 #include <unistd.h> /* sbrk; before the core headers, which #define uint */
 #include <algorithm>
 #include "pico/stdlib.h"
 #include "hardware/divider.h"
 #include "hardware/watchdog.h"
+#if GWCD_PERF
+#include "hardware/structs/m33.h" /* DWT cycle counter (port/gwperf.h) */
+#include "hardware/structs/xip.h" /* XIP cache hit counters */
+#endif
 #include "util/work_meter.h"
 #include "ff.h"
 #include "tusb.h"
@@ -77,6 +82,9 @@ static bool resetGame = false;
 
 extern "C" unsigned short button_state[3];
 static void updateButtonState();
+#if GWCD_PERF
+static uint32_t gwperfFrames; /* frames since the game started (perf builds) */
+#endif
 static void applyPadType();
 #if GENESIS_SEGACD
 static void saveCdBram();
@@ -888,6 +896,13 @@ static void updateButtonState()
                                             ((v & Y) ? 1 << PAD_Y : 0) |
                                             ((v & Z) ? 1 << PAD_Z : 0));
     }
+#if GWCD_PERF
+    /* Perf builds start a disc from the BIOS screen by themselves, at the
+       frames the host harness scenes use (GEN_PRESS_START=400:410), so the
+       same scenes can be measured on the board with no input. */
+    if (gwcd_bus_mode == GWCD_BUS_SCD && gwperfFrames >= 400 && gwperfFrames <= 410)
+        button_state[0] &= (unsigned short)~(1 << PAD_S);
+#endif
 }
 
 /* Core callback, run on every pad read. button_state[] is already current:
@@ -1303,6 +1318,47 @@ static void drawFpsOverlay()
     }
 }
 
+#if GWCD_PERF
+/* -DGWCD_PERF=1 (port/gwperf.h): where core0's time went per frame, and
+   how the XIP cache (flash and PSRAM, both cores) fared, since the last
+   call. frames 0 only resets the counts. */
+extern "C"
+{
+    struct gwperf_t gwperf;
+}
+
+static void gwperfInit()
+{
+    m33_hw->demcr |= M33_DEMCR_TRCENA_BITS;
+    m33_hw->dwt_ctrl |= M33_DWT_CTRL_CYCCNTENA_BITS;
+    memset(&gwperf, 0, sizeof(gwperf));
+    xip_ctrl_hw->ctr_hit = 0;
+    xip_ctrl_hw->ctr_acc = 0;
+}
+
+static void __attribute__((noinline)) printPerfSplit(uint32_t frames)
+{
+    static const char *const names[GWPERF_SLOTS] = {"other", "m68k", "s68k", "sync", "cdev",
+                                                    "z80", "vdp", "snd", "fend", "pace"};
+    uint32_t hit = xip_ctrl_hw->ctr_hit, acc = xip_ctrl_hw->ctr_acc;
+    xip_ctrl_hw->ctr_hit = 0;
+    xip_ctrl_hw->ctr_acc = 0;
+    if (frames)
+    {
+        uint32_t mhz = clock_get_hz(clk_sys) / 1000000u;
+        printf("split @%u us/frame:", (unsigned)gwperfFrames);
+        for (int i = 0; i < GWPERF_SLOTS; i++)
+            printf(" %s %u", names[i], (unsigned)(gwperf.cyc[i] / mhz / frames));
+        printf(", s68k runs/frame %u, xip acc/frame %u miss/frame %u hit %u.%u%%\n",
+               (unsigned)(gwperf.s68k_runs / frames), (unsigned)(acc / frames),
+               (unsigned)((acc - hit) / frames),
+               (unsigned)(acc ? hit * 100ull / acc : 0), (unsigned)(acc ? hit * 1000ull / acc % 10 : 0));
+    }
+    memset(gwperf.cyc, 0, sizeof(gwperf.cyc));
+    gwperf.s68k_runs = 0;
+}
+#endif
+
 #if GENESIS_SEGACD
 /* The Sega CD part of the SELECT+DOWN perf line: where its time went since
    the last call -- the sub CPU executing, skipped in wait loops, or halted,
@@ -1338,6 +1394,11 @@ void __not_in_flash_func(emulate)()
        random point on the sawtooth and says nothing. */
     uint32_t dbgEmuSum = 0, dbgEmuMax = 0, dbgTotSum = 0, dbgTotMax = 0, dbgFrames = 0;
     uint64_t dbgLastPrint = time_us_64();
+#if GWCD_PERF
+    gwperfInit();
+    gwperfFrames = 0;
+    toggleDebugFPS = true; /* a perf build prints from the first frame */
+#endif
 #if HSTX
     uint32_t dbgUnderrunBase = hstx_di_queue_get_underrun_count();
     dbgDiMin = UINT32_MAX;
@@ -1383,7 +1444,9 @@ void __not_in_flash_func(emulate)()
         selectAudioSink();
 
         uint64_t t_emu0 = time_us_64();
+        GWPERF_FRAME_START();
         gwenesis_frame_run(drawFrame);
+        GWPERF_FRAME_END();
         uint32_t emu_us = (uint32_t)(time_us_64() - t_emu0);
 
         if (drawFrame && settings.flags.displayFrameRate)
@@ -1399,6 +1462,9 @@ void __not_in_flash_func(emulate)()
 
         ProcessAfterFrameIsRendered();
         frame++;
+#if GWCD_PERF
+        gwperfFrames++;
+#endif
         rapidFireCounter++;
 
         /* Heap-corruption watch: report the first frame in which any
@@ -1464,6 +1530,9 @@ void __not_in_flash_func(emulate)()
             printCdStats(dbgFrames, is_pal);
 #endif
             printf("\n");
+#if GWCD_PERF
+            printPerfSplit(dbgFrames);
+#endif
             dbgEmuSum = dbgEmuMax = dbgTotSum = dbgTotMax = dbgFrames = 0;
 #if HSTX
             dbgDiMin = UINT32_MAX;
@@ -1478,6 +1547,9 @@ void __not_in_flash_func(emulate)()
             dbgEmuSum = dbgEmuMax = dbgTotSum = dbgTotMax = dbgFrames = 0;
 #if GENESIS_SEGACD
             printCdStats(0, is_pal);
+#endif
+#if GWCD_PERF
+            printPerfSplit(0);
 #endif
 #if HSTX
             dbgDiMin = UINT32_MAX;
@@ -1801,6 +1873,27 @@ static void raiseMaxRomSizeForFlash()
 #endif /* HSTX */
 
 extern char __StackLimit; /* end of the heap region (linker script) */
+
+/* Claim the whole SRAM heap once, at boot. newlib's malloc grows the heap by
+   sbrk'ing the whole request, rounded up to 4 KB pages, even when the free
+   block at the top of the heap already holds most of it; near the end of RAM
+   such a request fails with enough memory free. pico_shared's claimHeap()
+   does this only on boards without PSRAM (FrensHelpers.cpp). On the Fruit
+   Jam a Sega CD session left 9 KB free at the top and about 5 KB unclaimed,
+   and the sound engine's second buffer (4 KB, after one of 8 KB) then
+   panicked "Out of memory". Nothing here relies on the heap growing on
+   demand: the SRAM-or-PSRAM checks (port/gwsram.c, gwcd_port_sram_free)
+   read the top free block, which then is all of the free space. */
+static void claimSramHeap()
+{
+    mallopt(M_TRIM_THRESHOLD, INT_MAX);
+    size_t room = (size_t)(&__StackLimit - (char *)sbrk(0)) & ~(size_t)4095;
+    if (room > 4096)
+    {
+        void *volatile block = malloc(room - 256);
+        free(block);
+    }
+}
 
 /* What the SRAM heap can still hand out: the free space inside the arena plus
    what sbrk has not claimed yet, up to __StackLimit. dumpHeapStats' "largest"
@@ -2254,6 +2347,7 @@ int main()
     Frens::setOverclockLimits(CPUFreqKHz, CPUFreqKHz, VOLTAGE, VOLTAGE);
 #endif
     Frens::setClocksAndStartStdio(CPUFreqKHz, voltage);
+    claimSramHeap();
 
     printf("==========================================================================================\n");
     printf("Pico-Genesis+ %s\n", SWVERSION);

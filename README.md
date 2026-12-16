@@ -641,6 +641,8 @@ GEN_SCD_BIOS_DIR=~/roms/MD/BIOS GEN_PRESS_START=400:410 \
   ./hosttest/gen_host "roms/Sonic CD (USA)/Sonic CD (USA).cue" 1500 100 hosttest/out
 ````
 
+`GEN_OP_HIST=<file>` counts the instructions each 68000 executes, by opcode, and writes the counts to `<file>.main` and `<file>.sub`; `GEN_OP_HIST_FRAMES=<from>:<to>` limits the count to those frames. `hosttest/ophist.py` lists the opcode handlers by their share of the count.
+
 Test roms placed in `hosttest/roms/` are ignored by git.
 
 ## Credits

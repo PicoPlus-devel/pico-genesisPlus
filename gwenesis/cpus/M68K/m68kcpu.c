@@ -33,6 +33,59 @@ extern int vdp_68k_irq_ack(int int_level);
 #include "gwenesis_savestate.h"
 #include "gwenesis_port.h"
 
+#if M68KI_FUSED_DISPATCH
+/* PORT: the fused dispatch (m68kconf.h, gen_dispatch.py): per opcode one
+   entry with the handler's address and its base cycles in the top bits. On
+   the Pico a handler sits in flash, so its address less XIP_BASE takes 24
+   bits and the cycles (at most 36) go in bits 26-31; the harness, with
+   64-bit pointers, keeps them in the top byte. Each compile has its own
+   table, since each has its own handlers. So every handler must stay in
+   flash (XIP_BASE to XIP_BASE + 16 MB): one placed in SRAM would not fit
+   the entry. The cycles charged are those of REG_IR after the handler, as
+   with the jump table: m68k_set_irq_delay() runs the next instruction from
+   inside a handler and leaves its opcode there. */
+#include <stdint.h>
+#if UINTPTR_MAX > 0xFFFFFFFFu
+typedef uint64_t m68ki_fused_t;
+#define M68KI_FUSED_SHIFT 56
+#define M68KI_FUSED_BASE ((m68ki_fused_t)0)
+#else
+typedef uint32_t m68ki_fused_t;
+#define M68KI_FUSED_SHIFT 26
+#define M68KI_FUSED_BASE ((m68ki_fused_t)0x10000000u) /* XIP_BASE */
+#endif
+#define M68KI_FUSED(first, last, name, cyc)                                \
+  [first ... last] = (m68ki_fused_t)(uintptr_t)name - M68KI_FUSED_BASE +   \
+                     ((m68ki_fused_t)(cyc) << M68KI_FUSED_SHIFT),
+static const m68ki_fused_t m68ki_fused[0x10000] =
+{
+#include "m68ki_fused.h"
+};
+#undef M68KI_FUSED
+#define M68KI_FUSED_AT(ir) (m68ki_fused[ir])
+#define M68KI_FUSED_FN(e)                                                  \
+  ((void (*)(void))(uintptr_t)(((e) & (((m68ki_fused_t)1 << M68KI_FUSED_SHIFT) - 1)) + \
+                               M68KI_FUSED_BASE))
+
+#define M68KI_EXECUTE()                                    \
+  do {                                                     \
+    uint ir_ = REG_IR;                                     \
+    m68ki_fused_t e_ = M68KI_FUSED_AT(ir_);                \
+    M68KI_FUSED_FN(e_)();                                  \
+    if (REG_IR != ir_)                                     \
+      e_ = M68KI_FUSED_AT(REG_IR);                         \
+    USE_CYCLES((uint)(e_ >> M68KI_FUSED_SHIFT) * MUL);     \
+  } while (0)
+#define M68KI_EXECUTE_ONLY() M68KI_FUSED_FN(M68KI_FUSED_AT(REG_IR))()
+#else
+#define M68KI_EXECUTE()                                    \
+  do {                                                     \
+    m68ki_instruction_jump_table[REG_IR]();                \
+    USE_CYCLES(CYC_INSTRUCTION[REG_IR]);                   \
+  } while (0)
+#define M68KI_EXECUTE_ONLY() m68ki_instruction_jump_table[REG_IR]()
+#endif
+
 /* ======================================================================== */
 /* ================================= DATA ================================= */
 /* ======================================================================== */
@@ -44,6 +97,12 @@ static unsigned char m68ki_cycles[0x10000];
 static int irq_latency;
 
 m68ki_cpu_core m68k;
+
+#if defined(GWENESIS_HOST) && GWENESIS_HOST != 0
+/* PORT: host harness only -- executed opcodes, 64K counters, when set
+   (hosttest GEN_OP_HIST; the sub CPU's is s68k_op_hist). */
+unsigned long long *m68k_op_hist;
+#endif
 
 
 /* ======================================================================== */
@@ -251,7 +310,7 @@ void m68k_set_irq_delay(unsigned int int_level)
       m68ki_trace_t1() /* auto-disable (see m68kcpu.h) */
       m68ki_use_data_space() /* auto-disable (see m68kcpu.h) */
       REG_IR = m68ki_read_imm_16();
-      m68ki_instruction_jump_table[REG_IR]();
+      M68KI_EXECUTE_ONLY(); /* PORT: m68kconf.h, M68KI_FUSED_DISPATCH */
       m68ki_exception_if_trace() /* auto-disable (see m68kcpu.h) */
       irq_latency = 0;
     }
@@ -318,11 +377,16 @@ void GW_SRAM_FUNC(m68k_run)(unsigned int cycles)
     /* Decode next instruction */
     REG_IR = m68ki_read_imm_16();
 
+#if defined(GWENESIS_HOST) && GWENESIS_HOST != 0
+    /* PORT: host harness only (GEN_OP_HIST): opcodes executed */
+    if (m68k_op_hist)
+      m68k_op_hist[REG_IR]++;
+#endif
+
 //    printf("PC=%x IR=%x CYCLES=%d \n",m68k.pc,REG_IR,CYC_INSTRUCTION[REG_IR]);
 
-    /* Execute instruction */
-    m68ki_instruction_jump_table[REG_IR]();
-    USE_CYCLES(CYC_INSTRUCTION[REG_IR]);
+    /* Execute instruction (PORT: m68kconf.h, M68KI_FUSED_DISPATCH) */
+    M68KI_EXECUTE();
 
     /* Trace m68k_exception, if necessary */
     m68ki_exception_if_trace(); /* auto-disable (see m68kcpu.h) */

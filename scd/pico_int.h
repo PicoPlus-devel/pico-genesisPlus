@@ -24,6 +24,7 @@ PicoDrive-specific they touch is mapped here:
 
 #include "m68k.h"   /* m68ki_cpu_core, the main CPU `m68k` */
 #include "scd.h"    /* port/scd.h */
+#include "gwperf.h" /* port/gwperf.h: GWPERF_* marks, empty by default */
 
 /* The 68000 core's macros.h and the CD code's genplus_macros.h both define
    these, identically in effect; the CD code's win in its files. */

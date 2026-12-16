@@ -4,7 +4,8 @@
 #   ./hosttest/build.sh          build lutgen, (re)generate LUT headers if
 #                                missing, then build gen_host
 #   ./hosttest/build.sh lutgen   build only lutgen
-#   ./hosttest/build.sh check    lutgen --check against committed headers
+#   ./hosttest/build.sh check    lutgen --check against committed headers, and
+#                                gen_dispatch.py --check (m68ki_fused.h)
 #
 # The harness compiles the same vendored core sources as the firmware, with
 # GWENESIS_HOST=1 (no pico headers) and RGB565 output, plus AddressSanitizer.
@@ -50,6 +51,7 @@ lutgen)
 check)
     build_lutgen
     ./hosttest/lutgen gwenesis/sound/luts --check
+    python3 gwenesis/cpus/M68K/gen_dispatch.py --check
     ;;
 all)
     # libchdr (Sega CD .chd images), built on its own: its malloc/free are

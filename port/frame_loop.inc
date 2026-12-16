@@ -29,6 +29,10 @@ Contract:
 #define GWENESIS_LINE_PACE(line, lines_per_frame) ((void)0)
 #endif
 
+/* Where core0's time goes (port/gwperf.h): empty unless built with
+   GWCD_PERF=1 for the Pico. */
+#include "gwperf.h"
+
 /* Sega CD (port/scd.h): the sub 68000 and the rest of the Mega-CD run
    alongside the main CPU line by line; an MD+ game needs its 75 Hz MegaSD
    tick. Without a CD session these are the plain cartridge calls. */
@@ -90,12 +94,18 @@ static void gwenesis_frame_run(int draw_frame)
 
         /* CPUs, interleaved per scanline; the sound chips catch up on
            every register access inside these (GWENESIS_AUDIO_ACCURATE). */
+        GWPERF_BEGIN(GWPERF_M68K);
         GWENESIS_M68K_RUN(system_clock + VDP_CYCLES_PER_LINE);
+        GWPERF_END();
+        GWPERF_BEGIN(GWPERF_Z80);
         z80_run(system_clock + VDP_CYCLES_PER_LINE);
+        GWPERF_END();
 
         /* Both CPUs are done with this line: let the sound engine make
            progress up to its end (no-op in sync mode). */
+        GWPERF_BEGIN(GWPERF_SND);
         gwsnd_line_tick(system_clock + VDP_CYCLES_PER_LINE);
+        GWPERF_END();
 
         /* Video. The clamp is not redundant: the host places the output
            buffer using screen_height sampled at frame start, but the core
@@ -103,8 +113,11 @@ static void gwenesis_frame_run(int draw_frame)
            game toggling that bit mid-frame would render more lines than
            the placement reserved and write past the end of the
            framebuffer. */
-        if (draw_frame && scan_line < screen_height)
+        if (draw_frame && scan_line < screen_height) {
+            GWPERF_BEGIN(GWPERF_VDP);
             gwenesis_vdp_render_line(scan_line);
+            GWPERF_END();
+        }
 
         /* On these lines, the H-int line counter is reloaded */
         if ((scan_line == 0) || (scan_line > screen_height))
@@ -146,19 +159,25 @@ static void gwenesis_frame_run(int draw_frame)
 
         /* After gwsnd_line_tick published this line's watermark, so the
            sound engine has work to do while the pacer waits. */
+        GWPERF_BEGIN(GWPERF_PACE);
         GWENESIS_LINE_PACE(scan_line, gwenesis_frame_lines_per_frame);
+        GWPERF_END();
     }
 
 #if GENESIS_SEGACD
     /* Before the sound engine's frame end, so the frame's PCM is queued
        when it mixes, and before the rebase below (the CD code keeps the
        main CPU's time on a monotonic scale). */
+    GWPERF_BEGIN(GWPERF_FEND);
     gwcd_frame_end(system_clock, gwenesis_frame_is_pal);
+    GWPERF_END();
 #endif
 
     /* Top up both sound chips to the frame boundary, emit the frame's
        audio, and rebase the chip clocks. */
+    GWPERF_BEGIN(GWPERF_SND);
     gwsnd_frame_end(system_clock);
+    GWPERF_END();
 
     /* Rebase the 68000 cycle counter to the start of the next frame. */
     m68k.cycles -= system_clock;

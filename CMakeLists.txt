@@ -294,6 +294,22 @@ if((GPIOHSTXD0 AND GPIOHSTXD1 AND GPIOHSTXD2 AND GPIOHSTXCK) OR FRENS_LCD)
         endif()
         message("Sega CD wait-loop skipping: ${GWCD_IDLE_SKIP}")
         target_compile_definitions(${projectname} PUBLIC GWCD_IDLE_SKIP=${GWCD_IDLE_SKIP})
+        # Diagnostics (port/gwperf.h): -DGWCD_PERF=1 adds where core0's time
+        # goes per frame, and the XIP cache's hit rate, to the SELECT+DOWN
+        # perf line, and switches that line on from the first frame. Off in
+        # every release build.
+        if (GWCD_PERF)
+            message("Sega CD perf split (GWCD_PERF): on")
+            target_compile_definitions(${projectname} PUBLIC GWCD_PERF=1)
+        endif()
+        # The 68000 dispatch of CD builds reads one table per instruction
+        # (gwenesis/cpus/M68K/m68kconf.h, M68KI_FUSED_DISPATCH, on by
+        # default); -DM68KI_FUSED_DISPATCH=0 restores the original two, for
+        # a frame-rate A/B.
+        if (DEFINED M68KI_FUSED_DISPATCH)
+            message("M68KI_FUSED_DISPATCH: ${M68KI_FUSED_DISPATCH}")
+            target_compile_definitions(${projectname} PUBLIC M68KI_FUSED_DISPATCH=${M68KI_FUSED_DISPATCH})
+        endif()
         # Same treatment as the main 68000 (gwenesis/CMakeLists.txt).
         set_source_files_properties(gwenesis/cpus/M68K/s68kcpu.c
             PROPERTIES COMPILE_OPTIONS "-O2")

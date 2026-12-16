@@ -23672,7 +23672,9 @@ static void m68k_op_unlk_32(void)
 
 #ifndef BUILD_TABLES
 
-  #ifndef TABLES_FULL
+  #if M68KI_FUSED_DISPATCH
+    /* PORT: m68kcpu.c dispatches through m68ki_fused.h instead */
+  #elif !defined(TABLES_FULL)
     #include "m68ki_instruction_jump_table.h"
   #else
     #include "m68ki_instruction_jump_table_full.h"

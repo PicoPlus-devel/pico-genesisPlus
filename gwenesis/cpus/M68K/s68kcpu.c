@@ -51,6 +51,7 @@
 #define gwenesis_m68k_save_state    gwenesis_s68k_save_state
 #define gwenesis_m68k_load_state    gwenesis_s68k_load_state
 #define gwenesis_host_cpu_read8     gwenesis_host_s68k_read8
+#define m68k_op_hist                s68k_op_hist
 
 #include "m68kcpu.c"
 
