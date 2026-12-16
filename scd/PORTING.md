@@ -135,6 +135,44 @@ frame instead of 19, and the main CPU skips about 30% of its time. The
 BIOS menu keeps the sub CPU fully busy on its own: its animated background
 is real work.
 
+## Measuring
+
+`EXTRA_CMAKE_ARGS=-DGWCD_PERF=1 ./bld.sh ...` builds a firmware that
+shows where core0's time goes (`port/gwperf.h`). The frame loop and the CD
+scheduler mark what is running: main CPU, sub CPU, the scheduler, CD
+events, Z80, VDP, sound, the CD frame end and the pacing waits. Each mark
+charges the cycles since the previous one (DWT cycle counter) to the part
+that was running, so the parts add up to the frame. The SELECT+DOWN perf
+line, on from the start in such a build, adds a line with the average per
+part in microseconds per frame, the sub-CPU runs per frame and the XIP
+cache's accesses, misses and hit rate. Such a build also presses START by
+itself at frames 400 to 410 of a disc, as the harness scenes do
+(`GEN_PRESS_START=400:410`), so the same scenes can be timed on the board
+without a pad. The marks cost about 1% of a frame; they are not in the
+release builds or the harness.
+
+## Where the time goes
+
+Measured on the Fruit Jam (see Measuring above), emulation time per frame,
+with 16.7 ms available at 60 Hz:
+
+| Scene | Time | Main CPU | Sub CPU | Scheduler + CD events | Z80 | Video |
+|---|---|---|---|---|---|---|
+| BIOS screen | 25.8 ms | 4.6 | 7.9 | 0.6 + 4.8 | 3.4 | 3.3 |
+| *Sonic CD*, title | 22.9 ms | 3.9 | 3.6 | 0.5 + 3.6 | 3.5 | 7.3 |
+| *The Terminator*, intro video | 39.6 ms | 6.3 | 19.9 | 3.1 + 2.7 | 0 | 6.5 |
+| *Popful Mail*, intro (original tables) | 7.4 ms | 1.4 | 1.4 | 0.2 + 0.1 | 0 | 3.5 |
+
+The intro video of *The Terminator* shows the cost of the sub CPU running
+behind the main one. The main CPU polls the sub CPU's flags (`$A1200F`) in
+a 58-cycle loop, too slow for PicoDrive's poll detection (52 cycles), and
+every read catches the sub CPU up first, so it is started about 3,200
+times a frame for a few instructions each. A loop like it cannot be skipped
+without changing output: the sub CPU's own wait-loop skip depends on where
+its runs start and end. Moving that path to SRAM is not possible either:
+with a disc running, about 1 KB of the SRAM heap is left
+(`[heap] cd running SRAM headroom` on the serial log).
+
 ## Patches, by file
 
 ### `mcd.c`
@@ -157,6 +195,11 @@ is real work.
   see Wait loops) count as idle.
 - Host harness only: profiling hooks after each CPU run
   (`gwcd_s68k_sample`, `gwcd_m68k_sample`, `GEN_SCD_PROFILE`).
+- Timing marks for the perf split (`port/gwperf.h`, see Measuring below):
+  around `s68k_run()` in `SekRunS68k`, around each event callback in
+  `pcd_run_events`, and around `pcd_sync_s68k`, which becomes a wrapper
+  around the original, renamed `pcd_sync_s68k_`. Without `GWCD_PERF` every
+  mark is empty and the function keeps its name.
 
 ### `memory.c` (CRLF, like upstream)
 The handlers are upstream's; the map building around them is rebuilt.

@@ -137,7 +137,10 @@ static void SekRunS68k(unsigned int to)
     gwcd_s68k_skipped = 0;
     s68k_idle_new_run();
     gwcd_s68k_in_run = 1;
+    GWPERF_COUNT_S68K_RUN(); /* PORT: port/gwperf.h */
+    GWPERF_BEGIN(GWPERF_S68K);
     s68k_run(cyc_do);
+    GWPERF_END();
     gwcd_s68k_in_run = 0;
     SekCycleCntS68k = start + s68k.cycles;
     /* an idle loop (s68kcpu.c) may have skipped the end of the run */
@@ -293,7 +296,9 @@ static void pcd_run_events(unsigned int until)
       time = pcd_event_times[oldest];
       pcd_event_times[oldest] = 0;
       elprintf(EL_CD, "cd: run event #%d %u", oldest, time);
+      GWPERF_BEGIN(GWPERF_CDEV); /* PORT: port/gwperf.h */
       pcd_event_cbs[oldest](time);
+      GWPERF_END();
       gwcd_s68k_wake(); /* PORT: the event may end a parked wait loop */
     }
     else if (oldest_diff < 0x7fffffff) {
@@ -321,7 +326,23 @@ void pcd_irq_s68k(int irq, int state)
     SekInterruptClearS68k(irq);
 }
 
+#if GWCD_PERF && defined(GWENESIS_PICO) && !(defined(GWENESIS_HOST) && GWENESIS_HOST != 0)
+/* PORT: port/gwperf.h -- the scheduler's own time, outside the sub-CPU runs
+   and the events it starts */
+static int pcd_sync_s68k_(unsigned int m68k_target, int m68k_poll_sync);
 int pcd_sync_s68k(unsigned int m68k_target, int m68k_poll_sync)
+{
+  int r;
+  GWPERF_BEGIN(GWPERF_SYNC);
+  r = pcd_sync_s68k_(m68k_target, m68k_poll_sync);
+  GWPERF_END();
+  return r;
+}
+#define PCD_SYNC_S68K static int pcd_sync_s68k_
+#else
+#define PCD_SYNC_S68K int pcd_sync_s68k
+#endif
+PCD_SYNC_S68K(unsigned int m68k_target, int m68k_poll_sync)
 {
   #define now SekCycleCntS68k
   unsigned int s68k_target;
