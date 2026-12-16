@@ -1,6 +1,6 @@
 # CHANGELOG
 
-**v0.21** adds support for the Pico Computer 3 and a PCB for the Waveshare RP2350-PiZero, and fixes picture drop-outs and flickering lines in DVI mode on boards with HSTX video.
+**v0.22** adds support for the Adafruit Fruit Jam Touch Deck and the PicoPocket handhelds, lets USB controllers recover by themselves when they briefly stop responding, and makes Sega CD games run somewhat faster.
 
 
 # General Info
