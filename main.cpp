@@ -1,7 +1,6 @@
 #include <stdio.h>
 #include <string.h>
 #include <malloc.h> /* printSramHeadroom */
-#include <climits> /* INT_MAX, claimSramHeap */
 #include <unistd.h> /* sbrk; before the core headers, which #define uint */
 #include <algorithm>
 #include "pico/stdlib.h"
@@ -194,7 +193,7 @@ const int8_t g_settings_visibility_md[MOPT_COUNT] = {
     [MOPT_FONT_COLOR]                = 1,
     [MOPT_FONT_BACK_COLOR]           = 1,
     [MOPT_FRUITJAM_VUMETER]          = ENABLE_VU_METER,
-    [MOPT_FRUITJAM_VOLUME_CONTROL]   = (HW_CONFIG == 8 || HW_CONFIG == 19),
+    [MOPT_VOLUME_CONTROL]            = FRENS_VOLUME_CONTROL,
     [MOPT_DMG_PALETTE]               = 0,  // Game Boy only
     [MOPT_BORDER_MODE]               = 0,  // NES only
     [MOPT_RAPID_FIRE_ON_A]           = 0,
@@ -868,16 +867,16 @@ static void updateButtonState()
             }
             else if (pushed & LEFT)
             {
-#if HW_CONFIG == 8 || HW_CONFIG == 19
-                settings.fruitjamVolumeLevel = std::max(-63, settings.fruitjamVolumeLevel - 1);
-                EXT_AUDIO_SETVOLUME(settings.fruitjamVolumeLevel);
+#if FRENS_VOLUME_CONTROL
+                settings.volumeLevel = std::max(FRENS_VOLUME_MIN, settings.volumeLevel - 1);
+                Frens::setVolume(settings.volumeLevel);
 #endif
             }
             else if (pushed & RIGHT)
             {
-#if HW_CONFIG == 8 || HW_CONFIG == 19
-                settings.fruitjamVolumeLevel = std::min(23, settings.fruitjamVolumeLevel + 1);
-                EXT_AUDIO_SETVOLUME(settings.fruitjamVolumeLevel);
+#if FRENS_VOLUME_CONTROL
+                settings.volumeLevel = std::min(FRENS_VOLUME_MAX, settings.volumeLevel + 1);
+                Frens::setVolume(settings.volumeLevel);
 #endif
             }
         }
@@ -1874,32 +1873,11 @@ static void raiseMaxRomSizeForFlash()
 
 extern char __StackLimit; /* end of the heap region (linker script) */
 
-/* Claim the whole SRAM heap once, at boot. newlib's malloc grows the heap by
-   sbrk'ing the whole request, rounded up to 4 KB pages, even when the free
-   block at the top of the heap already holds most of it; near the end of RAM
-   such a request fails with enough memory free. pico_shared's claimHeap()
-   does this only on boards without PSRAM (FrensHelpers.cpp). On the Fruit
-   Jam a Sega CD session left 9 KB free at the top and about 5 KB unclaimed,
-   and the sound engine's second buffer (4 KB, after one of 8 KB) then
-   panicked "Out of memory". Nothing here relies on the heap growing on
-   demand: the SRAM-or-PSRAM checks (port/gwsram.c, gwcd_port_sram_free)
-   read the top free block, which then is all of the free space. */
-static void claimSramHeap()
-{
-    mallopt(M_TRIM_THRESHOLD, INT_MAX);
-    size_t room = (size_t)(&__StackLimit - (char *)sbrk(0)) & ~(size_t)4095;
-    if (room > 4096)
-    {
-        void *volatile block = malloc(room - 256);
-        free(block);
-    }
-}
-
 /* What the SRAM heap can still hand out: the free space inside the arena plus
-   what sbrk has not claimed yet, up to __StackLimit. dumpHeapStats' "largest"
-   (keepcost) is only the arena's top free block, so on a PSRAM board, where
-   the arena grows on demand, it leaves out everything never claimed. Printed
-   once the sound engine is up, i.e. at the game's peak. */
+   what sbrk has not claimed yet, up to __StackLimit (initAll() claims nearly
+   all of it at start-up). dumpHeapStats' "largest" (keepcost) is only the
+   arena's top free block. Printed once the sound engine is up, i.e. at the
+   game's peak. */
 static void printSramHeadroom(const char *tag)
 {
     struct mallinfo mi = mallinfo();
@@ -2347,7 +2325,6 @@ int main()
     Frens::setOverclockLimits(CPUFreqKHz, CPUFreqKHz, VOLTAGE, VOLTAGE);
 #endif
     Frens::setClocksAndStartStdio(CPUFreqKHz, voltage);
-    claimSramHeap();
 
     printf("==========================================================================================\n");
     printf("Pico-Genesis+ %s\n", SWVERSION);

@@ -78,7 +78,7 @@ Ready-made `.uf2` files for all of these are on the [releases page](https://gith
 | [Olimex RP2040-PICO-PC](#olimex-rp2040-pico-pc) with a Pico 2 | HSTX, 60 Hz | `./bld.sh -c15` | `picogenesisPlus_OlimexPicoPC_arm.uf2` |
 | [Pico Computer 3](#pico-computer-3) — *untested* | HSTX, 60 Hz | `./bld.sh -c17` | `picogenesisPlus_PicoComputer3_arm.uf2` |
 | [PCB for the Waveshare RP2350-PiZero](#pcb-with-waveshare-rp2350-pizero) | HSTX, 60 Hz | `./bld.sh -c18` | `picogenesisPlus_WaveShareRP2350PiZeroLiuPCB_arm_piousb.uf2` |
-| [PicoPocket](https://github.com/Megazoids-Hut/PicoPocket) and [PicoPocket Royale](https://github.com/Megazoids-Hut/PicoPocket-Royale) handhelds | 320x240 display, see [below](#picopocket-and-picopocket-royale) | `./bld.sh -c20` | `picogenesisPlus_PicoPocket_arm.uf2` |
+| [PicoPocket](https://github.com/Megazoids-Hut/PicoPocket) and [PicoPocket Royale](https://github.com/Megazoids-Hut/PicoPocket-Royale) handhelds | 320x240 display, see [below](#picopocket-and-picopocket-royale) | `./bld.sh -c20 -2` | `picogenesisPlus_PicoPocket_arm.uf2` |
 | Pimoroni [Pico DV Demo Base](https://shop.pimoroni.com/products/pimoroni-pico-dv-demo-base?variant=39494203998291) | PicoDVI, 77.1 Hz, runs slower | `./bld.sh -c1 -2` | `picogenesisPlus_PimoroniDVI_pico2_arm.uf2` |
 | Waveshare RP2350-Zero on the [PicoNES Mini PCB](#picones-mini-pcb) | PicoDVI, 77.1 Hz, runs slower | `./bld.sh -c6 -2` | `picogenesisPlus_WaveShareRP2350ZeroWithPCB_arm.uf2` |
 | Waveshare RP2350-USB-A, on its own or on the [PicoNES Micro PCB](#picones-micro-pcb) | PicoDVI, 77.1 Hz, runs slower | `./bld.sh -c9` | `picogenesisPlus_WaveShare2350USBA_arm_piousb.uf2` |
@@ -100,7 +100,7 @@ The [Adafruit Fruit Jam Touch Deck 2.8"](https://www.adafruit.com/product/6562) 
 | <img src="assets/PicoPocket.jpg" height="320" alt="A PicoPocket handheld"> | <img src="assets/PicoPocketRoyale.jpg" height="320" alt="A PicoPocket Royale with the pico-infonesPlus menu on its display"> |
 | Photo: [Megazoid](https://github.com/Megazoids-Hut) | Photo: [Gavin Knight](https://github.com/DynaMight1124) |
 
-The [PicoPocket](https://github.com/Megazoids-Hut/PicoPocket) and the [PicoPocket Royale](https://github.com/Megazoids-Hut/PicoPocket-Royale) are handhelds by Megazoid's Hut, built around a Raspberry Pi Pico or Pico 2, with a 320x240 display, a D-pad, four buttons, a speaker and a microSD card slot. The PicoPocket is also described on [Hackster.io](https://www.hackster.io/megazoid/picopocket-cb00f7). Both use the same file, `picogenesisPlus_PicoPocket_arm.uf2`. This emulator needs an RP2350, so it runs only on the Pico 2 versions of the handhelds. The picture is shown on the display at its original size. Sound comes from the speaker, and on the PicoPocket Royale also from the headphone jack, at a fixed level; there is no volume setting.
+The [PicoPocket](https://github.com/Megazoids-Hut/PicoPocket) and the [PicoPocket Royale](https://github.com/Megazoids-Hut/PicoPocket-Royale) are handhelds by Megazoid's Hut, built around a Raspberry Pi Pico or Pico 2, with a 320x240 display, a D-pad, four buttons, a speaker and a microSD card slot. The PicoPocket is also described on [Hackster.io](https://www.hackster.io/megazoid/picopocket-cb00f7). Both use the same file, `picogenesisPlus_PicoPocket_arm.uf2`. This emulator needs an RP2350, so it runs only on the Pico 2 versions of the handhelds. The picture is shown on the display at its original size. Sound comes from the speaker, and on the PicoPocket Royale also from the headphone jack; *Volume* in the settings menu, or START + LEFT/RIGHT during a game, sets the level.
 
 - **Buttons:** A, B and Y are Genesis A, B and C, and X is Start. Y also acts as SELECT for the [in-game shortcuts](#while-a-game-is-running), so Y + X opens the settings menu.
 - **Colors:** the display of the PicoPocket (2 inch) needs its colors inverted, the display of the PicoPocket Royale (2.8 inch) does not. Colors are not inverted by default. If the picture looks like a photographic negative, set **Invert Colors** in the settings menu to ON. The choice is stored in `/lcd.txt` on the SD card and applies to every emulator and to [pico-bootLoader](https://github.com/PicoPlus-devel/pico-bootLoader). The file can also be written on a computer: the line `INVERT=1` inverts the colors, `INVERT=0` does not.
@@ -174,7 +174,7 @@ The first time such a game is started, the console asks before it writes the gam
 The [Olimex RP2040-PICO-PC](https://www.olimex.com/Products/MicroPython/PICO/RP2040-PICO-PC/) is a carrier board for a Raspberry Pi Pico with an HDMI connector, a microSD card slot, a USB-A port and an audio jack. Fitted with a Raspberry Pi Pico 2, it runs the `-c15` build.
 
 - **Video:** HSTX, 60 Hz, on the HDMI connector.
-- **Sound:** through HDMI and the audio jack at the same time.
+- **Sound:** through HDMI and the audio jack at the same time. *Volume* in the settings menu, or START + LEFT/RIGHT during a game, sets the level of the audio jack.
 - **Controllers:** USB controllers and a USB keyboard on the USB-A port. A NES or SNES controller can be connected to the UEXT connector: clock on GPIO 5, latch on GPIO 9 and data on GPIO 20. There is no second controller port and no Wii Classic controller support.
 - **PSRAM:** a Pico 2 has none, so a game is written to flash before it starts, see [PSRAM](#psram). The last 260 KB of flash are reserved on this board and never used for games, so the largest game that fits is 260 KB smaller than with a Pico 2 on other boards.
 - **Pico 2 W:** there is no Pico 2 W binary. On a Pico 2 W, GPIO 23, which this build uses to reduce noise on the audio jack, is connected to the wireless chip.
@@ -480,8 +480,8 @@ Gamepad buttons:
 - **START + Button1**: show or hide the framerate.
 - **SELECT + LEFT** (Pimoroni Pico DV Demo Base and Murmulator M1): switch the sound between HDMI and the line-out jack. The choice is remembered.
 - **SELECT + DOWN**: show performance figures on the serial console, for a Sega CD game including how busy its two processors are. Handy when reporting a problem, not something you need day to day.
+- **START + LEFT / START + RIGHT** (Fruit Jam, Olimex RP2040-PICO-PC and PicoPocket): volume down and up. *Volume* in the settings menu sets it as well; a short tune plays while it is selected.
 - **Fruit Jam**:
-  - START + LEFT / START + RIGHT: volume down and up.
   - SELECT + RIGHT, or pushbutton 2 on the board: turn the VU meter on or off (the NeoPixel LEDs light up in time with the music).
   - pushbutton 1 on the board: mute the built-in speaker. Sound keeps coming out of the audio jack.
 - **NES controllers**: SELECT on its own acts as the Genesis A button, see [above](#nes-controllers). All the SELECT + ... combinations keep working.
