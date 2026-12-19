@@ -1,6 +1,6 @@
 # CHANGELOG
 
-**v0.22** adds support for the Adafruit Fruit Jam Touch Deck and the PicoPocket handhelds, lets USB controllers recover by themselves when they briefly stop responding, and makes Sega CD games run somewhat faster.
+**v0.22** adds support for the Adafruit Fruit Jam Touch Deck and the PicoPocket handhelds, extends the volume setting to more boards, lets USB controllers recover by themselves when they briefly stop responding, and makes Sega CD games run somewhat faster.
 
 
 # General Info
@@ -38,6 +38,7 @@ Only RP2350 (pico 2 based boards) supported. Works best with [Adafruit Fruit Jam
 - **PicoPocket and PicoPocket Royale.** The emulator now runs on these handhelds (Raspberry Pi Pico 2 versions), using their own display, buttons and speaker. If the colors look wrong, switch on Invert Colors in the settings menu. See [PicoPocket and PicoPocket Royale](https://github.com/PicoPlus-devel/pico-genesisPlus/blob/main/README.md#picopocket-and-picopocket-royale).
 - **USB controllers.** A USB controller that briefly stopped responding stayed unresponsive until it was plugged in again. It now recovers by itself.
 - **Sega CD.** Sega CD games run somewhat faster. Most are still too slow to be playable.
+- **Volume.** *Fruit Jam Volume Control* in the settings menu is now called *Volume* and also sets the level of the PicoPocket handhelds and the audio jack of the Olimex RP2040-PICO-PC. A short tune plays while it is selected, so you can hear the level. START + LEFT/RIGHT changes it during a game, as on the Fruit Jam.
 
 # v0.21_bl
 
