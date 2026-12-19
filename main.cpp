@@ -732,8 +732,8 @@ static inline int nesPadButtons(int pad)
 #endif
 
 #if FRENS_GPIO_GAMEPAD
-/* PicoPocket has four face buttons: Y doubles as Genesis C, following
-   the NES pad's Select-as-a-game-button convention. X is Start. */
+/* PicoPocket has four face buttons: X (Select, top left) doubles as Genesis C,
+   following the NES pad's Select-as-a-game-button convention. Y (top right) is Start. */
 static constexpr int mapPicoPocketButtons(uint32_t b)
 {
     using Btn = io::GamePadState::Button;
