@@ -1,5 +1,121 @@
 # History of changes.
 
+# v0.21_bl
+
+This version is built for [pico-bootLoader](https://github.com/PicoPlus-devel/pico-bootLoader) only, and is included in its SD-card archive. It has no release of its own: without pico-bootLoader, keep using v0.21.
+
+## What's new
+
+- **Attract mode.** pico-bootLoader's new attract mode can now start the emulator with a random game from `/roms/MD`. Sega CD games are not picked. Press any button to play that game yourself.
+
+## Changes
+
+- Built with Pico SDK 2.3.1. This leaves a little more memory free, about 0.4 KB.
+- On boards with HSTX video and no PSRAM, a progress bar is now shown while a game is written to flash, instead of a blank screen.
+
+# v0.20 Release notes
+
+## Changes
+
+- **The Video Clock Fix setting has been removed.** It is no longer needed, see below. On a board where it was turned on, a USB controller on the built-in USB port works again.
+- Boards with HSTX video now run at 384 MHz instead of 378 MHz. See [Overclocking](https://github.com/PicoPlus-devel/pico-genesisPlus/blob/main/README.md#overclocking).
+- **USB keyboard in the menus.** Enter selects and Esc goes back.
+
+## Fixes
+
+- **No more dots or lines in the picture.** On boards with HSTX video, some TVs and monitors showed small dots or short dotted lines, for example on dark screens. The picture is now clean on every HSTX board, also with the 504 MHz overclock, and the built-in USB port can still be used for controllers and USB drive mode. Thanks to szuping for the hint that led to this fix.
+- **USB controllers on the Adafruit Fruit Jam and other boards with PIO-USB are now found at every start.** On boards with an older RP2350 chip they were often not detected.
+
+# v0.19.1 Release notes
+
+## What's new
+
+- **PicoNES PCB with SNES controller ports.** PCB design v2.8, designed by John Edgar Park ([johnedgarpark](https://twitter.com/johnedgarpark)), has two SNES controller ports, so original SNES controllers plug in without an adapter cable. The Gerber file `pico_nesPCB_v2.8_SNES_PORTS.zip` is attached below. See [Custom PCBs](https://github.com/PicoPlus-devel/pico-genesisPlus/blob/main/README.md#picones-pcb) in the readme.
+- All PCB designs, with parts lists and pictures, are now described in the [PCB README](https://github.com/PicoPlus-devel/pico_shared/blob/main/PCB/README.md).
+
+The binaries are the same as in v0.19.
+
+# v0.19 Release notes
+
+## Changes
+
+- **New button layout in games.** On controllers other than Genesis ones, Genesis B and C are now on the buttons most games use to attack and jump. On a SNES controller A, Y and B are Genesis A, B and C; on an XInput controller B, X and A; on a Dual Shock/Sense Circle, Square and Cross. NES controllers keep SELECT, B and A as Genesis A, B and C. X, Y and Z and the menus are unchanged. See [Buttons in a game](https://github.com/PicoPlus-devel/pico-genesisPlus/blob/main/README.md#buttons-in-a-game). ([#40](https://github.com/PicoPlus-devel/pico-genesisPlus/issues/40))
+
+## Fixes
+
+- A NES controller clone on the GPIO port that is not recognised as a NES controller now has its buttons in the same places as any other NES controller. ([#28](https://github.com/PicoPlus-devel/pico-genesisPlus/issues/28))
+- When started from [pico-bootLoader](https://github.com/PicoPlus-devel/pico-bootLoader), a game too large for PSRAM no longer returns to the bootloader menu after it has been written to flash. The console restarts straight into the game, as it does without the bootloader.
+
+# v0.18 Release notes
+
+## What's new
+
+- **Olimex RP2040-PICO-PC.** The emulator now runs on the [Olimex RP2040-PICO-PC](https://www.olimex.com/Products/MicroPython/PICO/RP2040-PICO-PC/) with a Raspberry Pi Pico 2: a 60 Hz HDMI picture, sound through HDMI and the board's audio jack at the same time, USB controllers on the USB-A port and a NES or SNES controller on the UEXT connector. See [Olimex RP2040-PICO-PC](https://github.com/PicoPlus-devel/pico-genesisPlus/blob/main/README.md#olimex-rp2040-pico-pc). Contributed by [DnCraptor](https://github.com/DnCraptor).
+
+## Fixes
+
+- When started from [pico-bootLoader](https://github.com/PicoPlus-devel/pico-bootLoader) on a board without PSRAM, a game too large for the flash could still be picked, and writing it to flash could overwrite the bootloader.
+
+# v0.17 Release notes
+
+**v0.17** plays **MD+** games on the Adafruit Fruit Jam and similar boards, and games larger than 4 MB, such as **Super Street Fighter II**, even ones too large for PSRAM, such as *Demons of Asteborg*. It also adds **6 button controller** support. Some **Sega CD / Mega-CD** games run as well, others still have bugs and graphical artifacts. Most are too slow to be playable.
+
+## What's new
+
+- **MD+ games.** Cartridge games patched to play CD quality music, known as MD+, play well with their music on the same boards. Put the game and its disc image side by side with the same name and pick the disc image.
+- **Pier Solar.** *Pier Solar and the Great Architects* now plays and saves its progress, and with its *Enhanced Soundtrack Disc* and a Sega CD BIOS it plays the enhanced soundtrack.
+- **Games larger than 4 MB.** *Super Street Fighter II* now plays. It needs a board with PSRAM, or one whose flash has room for it. ([#21](https://github.com/PicoPlus-devel/pico-genesisPlus/issues/21))
+- **Games too large for PSRAM.** On a board with HSTX video, PSRAM and 16 MB of flash, such as the Adafruit Fruit Jam or a Pimoroni Pico Plus 2, games of up to about 15 MB now run, for example *Demons of Asteborg*. The first time such a game is started, the console asks before it writes the game to flash, which takes about a minute, and then restarts into the game. After that it starts in a few seconds. See [Large games](https://github.com/PicoPlus-devel/pico-genesisPlus/blob/main/README.md#large-games).
+- **Optional 504 MHz overclock** on the Adafruit Fruit Jam, and on a Pico 2 or Pimoroni Pico Plus 2 on a breadboard or the PicoNES PCB, in the settings menu. It is off by default and not advised; see [Overclocking](https://github.com/PicoPlus-devel/pico-genesisPlus/blob/main/README.md#overclocking).
+- ~~**New setting: Video Clock Fix** (Pico 2, Pimoroni Pico Plus 2, PicoNES PCB, Adafruit Metro RP2350 and Murmulator M2). Turn it on if your TV or monitor shows small dots or lines in the picture. A USB controller can then no longer be used; use a NES, SNES or Wii controller instead. On the Adafruit Fruit Jam this is always on.~~ Removed in v0.20.
+- **6 button controllers.** Games such as *Super Street Fighter II* can now use the X, Y and Z buttons. The new **Genesis pad** setting chooses between a 3 and a 6 button controller; on **Auto**, the default, the game's cartridge decides. Some older games do not work with a 6 button controller, which is why they still get a 3 button one. ([#30](https://github.com/PicoPlus-devel/pico-genesisPlus/issues/30))
+- **New button layout in games.** Controllers other than Genesis ones are now mapped by the position of their buttons. On a SNES controller Y, B and A are Genesis A, B and C, and L, X and R are X, Y and Z. On a NES controller SELECT, B and A are Genesis A, B and C. The menus are unchanged. See [Buttons in a game](https://github.com/PicoPlus-devel/pico-genesisPlus/blob/main/README.md#buttons-in-a-game) for all controllers. ([#32](https://github.com/PicoPlus-devel/pico-genesisPlus/issues/32), [#35](https://github.com/PicoPlus-devel/pico-genesisPlus/issues/35))
+- **Sega CD / Mega-CD games.** On boards with HSTX video and PSRAM, such as the Adafruit Fruit Jam, some Sega CD games now run, others still have bugs and graphical artifacts. Most are too slow to be playable. Pick the game's `.cue` file in the menu; a Sega CD BIOS is needed. Games on more than one disc change discs from the settings menu, and saved games are kept on the SD card. See [Sega CD and MD+](https://github.com/PicoPlus-devel/pico-genesisPlus/blob/main/README.md#sega-cd-and-md).
+- **Interlace mode.** The two-player mode of *Sonic the Hedgehog 2* now shows the game instead of a blank screen. Every other line of its double-height picture is shown. ([#23](https://github.com/PicoPlus-devel/pico-genesisPlus/issues/23))
+
+## Fixes
+
+- The music of every game after the first one since the board was switched on sounded slightly off. It now sounds the same every time.
+- Fixed memory corruption in games that show a window on the left side of the screen, such as the pause menu of *Demons of Asteborg*.
+- On boards without PSRAM, a game could crash right after it was written to flash, and with the 504 MHz overclock the board could hang while writing it.
+- The B button of the AliExpress SNES USB controller works without pressing Y first. ([#26](https://github.com/PicoPlus-devel/pico-genesisPlus/issues/26))
+- A NES controller clone on the GPIO port that could not use its B button in games now has all three Genesis buttons. ([#34](https://github.com/PicoPlus-devel/pico-genesisPlus/issues/34))
+- In-game shortcuts such as SELECT + START also work while a game is not reading the controller.
+- The controller test now closes when SELECT + UP is held for two seconds, instead of SELECT + START, which some 8BitDo wireless controllers use for themselves.
+- The overclock setting always matches the speed the board runs at. It could show on while the board ran at the normal speed, or off while the board was still overclocked.
+- All settings return to their defaults once after updating to this version.
+
+# v0.16 Release notes
+
+## What's new
+
+- **Overscan fix in menu.** A new setting for TVs that cut off the edges of the screen. It leaves the top and bottom rows of the menus blank, and optionally the first and last columns as well. The change is shown right away in the settings menu.
+- **More options on one page in the settings menu.** The color palette is now only shown while one of the menu color options is selected, which leaves room for more options on screen.
+- **Quicker saving in the settings menu.** Press SELECT on any setting to jump straight to the SAVE/CANCEL/DEFAULT row.
+
+## Fixes
+
+- **Controller test screen** shows the controller outline and the list of controllers correctly again.
+
+# v0.15 Release notes
+
+## Copy games over USB
+
+Adding a game used to mean powering the board down, digging the microSD card out, finding a card reader and putting it all back. **USB drive mode** removes that: it hands the card to a computer as an ordinary USB drive while the board stays where it is.
+
+Press **Select** in the ROM browser, choose **USB drive mode**, and connect the board's USB port to a computer. The card appears as a removable drive. Copy or delete files, then eject the drive on the computer; the emulator returns to the ROM browser with the new list of games already read in. **B** leaves the screen too, and if no computer turns up within twenty seconds it closes by itself.
+
+Worth knowing:
+
+- It is offered in the ROM browser only.
+- Eject the drive on the computer before leaving, as with any USB stick.
+- Controllers on a GPIO port, or on a second USB port, keep working while the card is mounted.
+- A board with only one USB port needs it for the computer, which powers the board through it, so use a gamepad on the GPIO port there. 
+
+## Fixes
+
+- Fixed a potential race condition when initializing PSRAM.
+
 # v0.14 Release notes
 
 Games now run at full speed on HSTX boards, in busy scenes as well. The emulator
