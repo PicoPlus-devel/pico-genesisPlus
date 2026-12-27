@@ -42,7 +42,7 @@ See [Known limitations](#known-limitations) for what is not supported.
 1. **Flash the firmware.** Pick the `.uf2` for your board from the [supported boards](#supported-boards) table and download it from the [releases page](https://github.com/PicoPlus-devel/pico-genesisPlus/releases/latest). Hold the BOOTSEL button while you connect the board to your computer, then copy the file to the drive that appears.
 2. **Prepare an SD card.** Format it as FAT32 (recommended) or exFAT and copy your roms into a `/roms/MD` folder — that is where the menu opens, and it falls back to the root of the card when the folder is not there. Subfolders are fine, the menu lets you browse them. Needless to say, you must own the games you put on the card.
 3. **Add box art (optional).** See [Metadata](#metadata).
-4. **Insert the card, connect a controller and switch the board on.** Browse the card, pick a game and play. Settings are saved on the card automatically. On a board without PSRAM the screen stays blank for a while when a game starts, because the rom is written to flash first — see [PSRAM](#psram).
+4. **Insert the card, connect a controller and switch the board on.** Browse the card, pick a game and play. Settings are saved on the card automatically. On a board without PSRAM it takes longer before a game starts, because the rom is written to flash first — see [PSRAM](#psram).
 
 Wiring depends on the board. The hardware is the same as for the NES emulator, so the setup instructions are in the pico-infonesPlus readme:
 
@@ -146,15 +146,15 @@ as it will go, so there is nothing left to hand to the emulator.
 
 PSRAM is worth having: the rom is loaded straight into it and the game starts the moment you pick it. Without PSRAM the rom is first written to flash, which takes several seconds (though [recently played games](#recently-played-games) can skip that).
 
-**Without PSRAM, be patient after picking a game.** Writing the rom to flash takes a
-while — a few seconds for a small game, considerably longer for a big one — and the
-screen stays blank until it is done. The LED on the board flashes on and off the
-whole time it is working, so as long as it keeps blinking the rom is still being
-written and the board has not locked up. Leave it alone until the game appears; do
-not switch the board off or reset it. Boards with no onboard LED (and a Pico 2 W)
-cannot show this, so there the blank screen is all you get. Games in the
-[recently played](#recently-played-games) list marked `[READY]` skip the wait
-altogether.
+**Without PSRAM, be patient after picking a game.** The board restarts and writes the
+rom to flash: a few seconds for a small game, considerably longer for a big one. On
+boards with HSTX video and on the PicoPocket, a progress bar shows how far it is. On
+[PicoDVI boards](#speed-on-picodvi-boards) the screen stays blank until it is done.
+There, the LED on the board flashes on and off the whole time, so as long as it keeps
+blinking the rom is still being written. Boards with no onboard LED (and a Pico 2 W)
+cannot show this. Do not switch the board off or reset it until the game appears.
+Games in the [recently played](#recently-played-games) list marked `[READY]` skip the
+wait altogether.
 
 It is detected at boot, so no separate binary is needed. You have it on the Fruit Jam, the Metro RP2350 and the Pico Computer 3, on a Murmulator or an RP2350-PiZero with a PSRAM chip fitted, and on a [Pimoroni Pico Plus 2](https://shop.pimoroni.com/products/pimoroni-pico-plus-2?variant=42092668289107) in any build that takes a Pico-shaped board — the breadboard/[PicoNES PCB](#picones-pcb) build (`-c2`), the Pimoroni Pico DV Demo Base (`-c1`) and the Spotpear board (`-c10`).
 
@@ -409,7 +409,7 @@ When using a USB keyboard:
 - The list shows the box art and details of the selected game. This requires the [metadata pack](#metadata); without it a QR code with the download link of the pack is shown. With **Box art in list** in the settings menu turned off, the list uses the full width of the screen; START still shows the game information.
 - The settings, the screens opened from them and messages open in a panel. During a game, the game remains visible around and through the panel.
 - The colors are selected with **Theme** in the settings menu: *Dark*, *Light* or *NES grey*.
-- A short tune is played with the splash screen. On HDMI and DVI it starts 4 seconds after the video signal, because a monitor needs a few seconds before it shows a picture. Any button closes the splash screen and ends the tune. The tune can be turned off with **Startup tune** in the settings menu.
+- A short tune is played with the splash screen, and the line under the title ends in a firework on its last chord. After that the title changes color. The menu then opens as a circle from the firework. On HDMI and DVI it starts 4 seconds after the video signal, because a monitor needs a few seconds before it shows a picture. Any button closes the splash screen and ends the tune. The tune can be turned off with **Startup tune** in the settings menu.
 - With **Button clicks** in the settings menu, a short click is heard when a button is pressed in the menu. It is off by default.
 - **System info** in the settings menu shows the version, the board the program was built for, a QR code that links to this repository, and the available space and size of the SD card, the flash memory and, when it is fitted, PSRAM.
 
