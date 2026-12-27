@@ -44,6 +44,7 @@ void gwsnd_set_fill_query(int (*fn)(void))
 /* Implemented in port/gwsnd_core1.c */
 int gwsnd_offload_start(int is_pal);
 void gwsnd_offload_stop(void);
+void gwsnd_offload_wait_idle(void);
 void gwsnd_offload_ym_write(unsigned int a, unsigned int v, int ts);
 unsigned int gwsnd_offload_ym_read(int ts);
 void gwsnd_offload_psg_write(unsigned int v, int ts);
@@ -96,6 +97,14 @@ void gwsnd_shutdown(void)
     if (verify_enabled())
         printf("GEN_VERIFY_SHADOW: %lld status reads verified, 0 divergences\n",
                verify_reads);
+#endif
+}
+
+void gwsnd_wait_idle(void)
+{
+#if GWSND_OFFLOAD
+    if (gwsnd_offload_active)
+        gwsnd_offload_wait_idle();
 #endif
 }
 

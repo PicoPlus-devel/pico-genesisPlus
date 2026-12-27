@@ -83,6 +83,7 @@ endif()
 add_executable(${projectname}
     main.cpp
     splash.cpp
+    splash_gfx.cpp # the splash of the graphical menu
     DefaultSS444.c
     DefaultSS555.c
     port/buffers.c
@@ -407,6 +408,7 @@ PRIVATE
 )
 add_subdirectory(pico_lib/dvi)
 add_subdirectory(pico_lib/util)
+set(FRENS_GFX_MENU 1) # the graphical menu (pico_shared/menu_gfx.h)
 add_subdirectory(pico_shared)
 add_subdirectory(gwenesis)
 add_subdirectory(tusb_xinput xinput_host)

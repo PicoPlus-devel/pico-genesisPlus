@@ -38,6 +38,8 @@ void gwsnd_set_output(void (*fn)(int16_t left, int16_t right));
 /* offload != 0 requests the core1 engine (HSTX builds only). */
 void gwsnd_init(int is_pal, int offload);
 void gwsnd_shutdown(void);
+/* Between frames: returns when all sound of the last frame has been made. */
+void gwsnd_wait_idle(void);
 
 /* End-of-frame: top-up both chips to system_clock, emit audio, reset the
    per-frame chip clocks. Call after the scanline loop, before pacing. */
