@@ -41,14 +41,15 @@ The menu is now graphical. The buttons work as before.
 - **Game information.** START shows the box art with the full description, which can now be scrolled.
 - **Settings.** The settings are grouped, with switches and sliders. During a game they open over the game, which remains visible behind them. The recently played games, the controller test, USB drive mode, messages and the progress screens have the same look.
 - **Themes.** Choose Dark, Light or NES grey with Theme in the settings menu. This replaces the two settings for the text and background color; colors chosen before are no longer used.
-- **Splash screen.** A new splash screen, with a short 8-bit tune and a small firework. *Startup tune* in the settings menu turns it off.
+- **Splash screen.** A new splash screen, with a game playing on the television, a short 8-bit tune and a small firework. *Startup tune* in the settings menu turns it off.
 - **Button clicks.** The menu can click when a button is pressed. Turn it on with *Button clicks* in the settings menu.
-- **Reboot and System info.** Two new entries in the settings menu. *System info* shows the version, the board configuration, the available space on the SD card, in flash memory and in PSRAM, and a QR code with the link to GitHub.
+- **Reboot and System info.** Two new entries in the settings menu. *System info* shows the version, the board configuration, the available space on the SD card, in flash memory, in SRAM and in PSRAM, and a QR code with the link to GitHub.
 
 See [Graphical menu](https://github.com/PicoPlus-devel/pico-genesisPlus/blob/main/README.md#graphical-menu).
 
 ## Fixes
 
+- **Xbox One and Xbox 360 controllers.** The menu showed the names of the A and B buttons the wrong way round.
 - **Quit game and Reset game** in the settings menu no longer react to LEFT and RIGHT, only to the play button.
 - *Save/Load State*, which did nothing in this emulator, is no longer shown in the settings menu.
 

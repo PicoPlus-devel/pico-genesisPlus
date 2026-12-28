@@ -22,6 +22,7 @@ void splashPage(MenuGfx::Splash &page)
         {nullptr, "DynaMight"},
     };
     page.picture = &splashPicture;
+    page.clip = &splashPictureClip;
     page.title = "Pico-Genesis+";
     page.subtitle = "Genesis/Mega Drive";
     page.credits = credits;
