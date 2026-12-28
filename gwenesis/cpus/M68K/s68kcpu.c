@@ -19,7 +19,7 @@
  *   - nothing else. Interrupts, the run loop and m68k_end_timeslice() work
  *     exactly as they do for the main CPU.
  *
- * Flash: a second 256 KB jump table, a 64 KB cycle table and the opcode
+ * Flash: a second 256 KB table (handlers and cycles, m68kconf.h) and the opcode
  * handlers. Only Sega CD builds (GENESIS_SEGACD) compile this file.
  */
 
