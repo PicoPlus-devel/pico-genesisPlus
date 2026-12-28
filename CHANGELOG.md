@@ -43,6 +43,7 @@ The menu is now graphical. The buttons work as before.
 - **Themes.** Choose Dark, Light or NES grey with Theme in the settings menu. This replaces the two settings for the text and background color; colors chosen before are no longer used.
 - **Splash screen.** A new splash screen, with a game playing on the television, a short 8-bit tune and a small firework. *Startup tune* in the settings menu turns it off.
 - **Button clicks.** The menu can click when a button is pressed. Turn it on with *Button clicks* in the settings menu.
+- **No SAVE button.** The menu saves changed settings when the settings are closed. *UNDO* takes the changes back, and *DEFAULT* restores the default values.
 - **Reboot and System info.** Two new entries in the settings menu. *System info* shows the version, the board configuration, the available space on the SD card, in flash memory, in SRAM and in PSRAM, and a QR code with the link to GitHub.
 
 See [Graphical menu](https://github.com/PicoPlus-devel/pico-genesisPlus/blob/main/README.md#graphical-menu).
@@ -52,6 +53,7 @@ See [Graphical menu](https://github.com/PicoPlus-devel/pico-genesisPlus/blob/mai
 - **Xbox One and Xbox 360 controllers.** The menu showed the names of the A and B buttons the wrong way round.
 - **Quit game and Reset game** in the settings menu no longer react to LEFT and RIGHT, only to the play button.
 - *Save/Load State*, which did nothing in this emulator, is no longer shown in the settings menu.
+- PicoPocket: the controller test in the settings menu shows the built-in buttons, and SELECT + UP leaves it. Before, it did not react and the board had to be switched off.
 
 # v0.22
 
