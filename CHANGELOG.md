@@ -54,6 +54,7 @@ See [Graphical menu](https://github.com/PicoPlus-devel/pico-genesisPlus/blob/mai
 - **Quit game and Reset game** in the settings menu no longer react to LEFT and RIGHT, only to the play button.
 - *Save/Load State*, which did nothing in this emulator, is no longer shown in the settings menu.
 - PicoPocket: the controller test in the settings menu shows the built-in buttons, and SELECT + UP leaves it. Before, it did not react and the board had to be switched off.
+- RP2350 boards: the sound of a WAV file played in the menu no longer has a very short gap every six seconds.
 
 # v0.22
 
