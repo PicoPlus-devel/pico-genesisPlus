@@ -55,6 +55,8 @@ See [Graphical menu](https://github.com/PicoPlus-devel/pico-genesisPlus/blob/mai
 - *Save/Load State*, which did nothing in this emulator, is no longer shown in the settings menu.
 - PicoPocket: the controller test in the settings menu shows the built-in buttons, and SELECT + UP leaves it. Before, it did not react and the board had to be switched off.
 - RP2350 boards: the sound of a WAV file played in the menu no longer has a very short gap every six seconds.
+- The screen saver never showed about one in sixteen of the box art pictures.
+- After games had been removed from the SD card, the game list sometimes showed unreadable characters.
 - When the board was reset while it read the SD card, the card was sometimes not found until the next reset.
 
 # v0.22
