@@ -36,6 +36,8 @@ Only RP2350 (pico 2 based boards) supported. Works best with [Adafruit Fruit Jam
 
 The menu is now graphical. The buttons work as before.
 
+![The graphical menu: list of games, game information, settings during a game and splash screen](https://github.com/PicoPlus-devel/pico-genesisPlus/raw/main/assets/screenshots/menu.png)
+
 - **Game list.** The box art, genre, year, developer, rating and number of players of the selected game are shown beside the list. This needs the [metadata pack](https://github.com/PicoPlus-devel/pico-genesisPlus/releases/latest/download/GenesisPlusMetadata.zip) on the SD card; without it, a QR code leads to the download. With *Box art in list* turned off in the settings menu, the list uses the full width of the screen.
 - **More games in the metadata pack.** The pack now has more cartridge and homebrew games, and recognizes MD+ games by their file name, see [Metadata](https://github.com/PicoPlus-devel/pico-genesisPlus/blob/main/README.md#metadata). Download the pack again to get them.
 - **Game information.** START shows the box art with the full description, which can now be scrolled.
