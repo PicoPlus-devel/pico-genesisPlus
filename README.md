@@ -4,6 +4,29 @@ A Sega Genesis/Mega Drive emulator for the Raspberry Pi Pico 2 (RP2350). It play
 
 Based on [Gwenesis](https://github.com/bzhxx/gwenesis) by bzhxx, with the Sega CD hardware from [PicoDrive](https://github.com/irixxxx/picodrive).
 
+## Screenshots
+
+<table>
+  <tr>
+    <td><img width="400" alt="The list of games, with the box art and details of Sonic The Hedgehog beside it" src="assets/screenshots/list.png" /></td>
+    <td><img width="400" alt="The settings menu over a running game" src="assets/screenshots/settings.png" /></td>
+  </tr>
+  <tr>
+    <td align="center">Game list with box art</td>
+    <td align="center">Settings over the running game</td>
+  </tr>
+  <tr>
+    <td><img width="400" alt="The splash screen, with a game playing on a television" src="assets/screenshots/splash.png" /></td>
+    <td><img width="400" alt="Sonic The Hedgehog on the emulator" src="assets/screenshots/game.png" /></td>
+  </tr>
+  <tr>
+    <td align="center">Splash screen</td>
+    <td align="center">Sonic The Hedgehog</td>
+  </tr>
+</table>
+
+The menu is described under [Graphical menu](#graphical-menu).
+
 ## Features
 
 **Games**
@@ -39,7 +62,7 @@ See [Known limitations](#known-limitations) for what is not supported.
 
 ## Getting started
 
-1. **Flash the firmware.** Pick the `.uf2` for your board from the [supported boards](#supported-boards) table and download it from the [releases page](https://github.com/PicoPlus-devel/pico-genesisPlus/releases/latest). Hold the BOOTSEL button while you connect the board to your computer, then copy the file to the drive that appears.
+1. **Flash the firmware.** The possible configurations are listed under [Supported boards](#supported-boards), with the file name for each board. Download the `.uf2` for your board from the [releases page](https://github.com/PicoPlus-devel/pico-genesisPlus/releases/latest). Hold the BOOTSEL button while you connect the board to your computer, then copy the file to the drive that appears.
 2. **Prepare an SD card.** Format it as FAT32 (recommended) or exFAT and copy your roms into a `/roms/MD` folder — that is where the menu opens, and it falls back to the root of the card when the folder is not there. Subfolders are fine, the menu lets you browse them. Needless to say, you must own the games you put on the card.
 3. **Add box art (optional).** See [Metadata](#metadata).
 4. **Insert the card, connect a controller and switch the board on.** Browse the card, pick a game and play. Settings are saved on the card automatically. On a board without PSRAM it takes longer before a game starts, because the rom is written to flash first — see [PSRAM](#psram).
@@ -567,6 +590,8 @@ A few cartridge games use a Sega CD when one is attached, such as *Pier Solar an
 ## Metadata
 
 Download the [metadata pack](https://github.com/PicoPlus-devel/pico-genesisPlus/releases/latest/download/GenesisPlusMetadata.zip) and extract its contents to the root of the SD card. It contains box art and game information for many games. The menu shows them for the selected game; press START for the full description. The screensaver shows random box art.
+
+<img src="assets/screenshots/info.png" width="640" alt="Box art, details and the description of Sonic The Hedgehog on the information screen">
 
 Copying the pack with a card reader is much faster than with [USB drive mode](#usb-drive-mode).
 
