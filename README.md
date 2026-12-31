@@ -4,6 +4,29 @@ A Sega Genesis/Mega Drive emulator for the Raspberry Pi Pico 2 (RP2350). It play
 
 Based on [Gwenesis](https://github.com/bzhxx/gwenesis) by bzhxx, with the Sega CD hardware from [PicoDrive](https://github.com/irixxxx/picodrive).
 
+## Screenshots
+
+<table>
+  <tr>
+    <td><img width="400" alt="The list of games, with the box art and details of Sonic The Hedgehog beside it" src="assets/screenshots/list.png" /></td>
+    <td><img width="400" alt="The settings menu over a running game" src="assets/screenshots/settings.png" /></td>
+  </tr>
+  <tr>
+    <td align="center">Game list with box art</td>
+    <td align="center">Settings over the running game</td>
+  </tr>
+  <tr>
+    <td><img width="400" alt="The splash screen, with a game playing on a television" src="assets/screenshots/splash.png" /></td>
+    <td><img width="400" alt="Sonic The Hedgehog on the emulator" src="assets/screenshots/game.png" /></td>
+  </tr>
+  <tr>
+    <td align="center">Splash screen</td>
+    <td align="center">Sonic The Hedgehog</td>
+  </tr>
+</table>
+
+The menu is described under [Graphical menu](#graphical-menu).
+
 ## Features
 
 **Games**
@@ -25,7 +48,7 @@ Based on [Gwenesis](https://github.com/bzhxx/gwenesis) by bzhxx, with the Sega C
 - 3 and 6 button controllers, chosen per game from the cartridge header or set in the settings menu. Non-Genesis controllers are mapped by the position of their buttons. See [3 and 6 button games](#3-and-6-button-games).
 
 **Menu**
-- A rom browser with folders, [box art and game information](#box-art-and-game-info), a screensaver and a list of [recently played games](#recently-played-games).
+- A [graphical menu](#graphical-menu) with folders, [box art and game information](#metadata), a screensaver and a list of [recently played games](#recently-played-games).
 - A settings menu, also available while a game runs, with a controller test.
 - [USB drive mode](#usb-drive-mode): the SD card appears as a USB drive on a computer, so games can be added without removing the card.
 
@@ -39,10 +62,10 @@ See [Known limitations](#known-limitations) for what is not supported.
 
 ## Getting started
 
-1. **Flash the firmware.** Pick the `.uf2` for your board from the [supported boards](#supported-boards) table and download it from the [releases page](https://github.com/PicoPlus-devel/pico-genesisPlus/releases/latest). Hold the BOOTSEL button while you connect the board to your computer, then copy the file to the drive that appears.
+1. **Flash the firmware.** The possible configurations are listed under [Supported boards](#supported-boards), with the file name for each board. Download the `.uf2` for your board from the [releases page](https://github.com/PicoPlus-devel/pico-genesisPlus/releases/latest). Hold the BOOTSEL button while you connect the board to your computer, then copy the file to the drive that appears.
 2. **Prepare an SD card.** Format it as FAT32 (recommended) or exFAT and copy your roms into a `/roms/MD` folder — that is where the menu opens, and it falls back to the root of the card when the folder is not there. Subfolders are fine, the menu lets you browse them. Needless to say, you must own the games you put on the card.
-3. **Add box art (optional).** See [box art and game info](#box-art-and-game-info).
-4. **Insert the card, connect a controller and switch the board on.** Browse the card, pick a game and play. Settings are saved on the card automatically. On a board without PSRAM the screen stays blank for a while when a game starts, because the rom is written to flash first — see [PSRAM](#psram).
+3. **Add box art (optional).** See [Metadata](#metadata).
+4. **Insert the card, connect a controller and switch the board on.** Browse the card, pick a game and play. Settings are saved on the card automatically. On a board without PSRAM it takes longer before a game starts, because the rom is written to flash first — see [PSRAM](#psram).
 
 Wiring depends on the board. The hardware is the same as for the NES emulator, so the setup instructions are in the pico-infonesPlus readme:
 
@@ -146,15 +169,15 @@ as it will go, so there is nothing left to hand to the emulator.
 
 PSRAM is worth having: the rom is loaded straight into it and the game starts the moment you pick it. Without PSRAM the rom is first written to flash, which takes several seconds (though [recently played games](#recently-played-games) can skip that).
 
-**Without PSRAM, be patient after picking a game.** Writing the rom to flash takes a
-while — a few seconds for a small game, considerably longer for a big one — and the
-screen stays blank until it is done. The LED on the board flashes on and off the
-whole time it is working, so as long as it keeps blinking the rom is still being
-written and the board has not locked up. Leave it alone until the game appears; do
-not switch the board off or reset it. Boards with no onboard LED (and a Pico 2 W)
-cannot show this, so there the blank screen is all you get. Games in the
-[recently played](#recently-played-games) list marked `[READY]` skip the wait
-altogether.
+**Without PSRAM, be patient after picking a game.** The board restarts and writes the
+rom to flash: a few seconds for a small game, considerably longer for a big one. On
+boards with HSTX video and on the PicoPocket, a progress bar shows how far it is. On
+[PicoDVI boards](#speed-on-picodvi-boards) the screen stays blank until it is done.
+There, the LED on the board flashes on and off the whole time, so as long as it keeps
+blinking the rom is still being written. Boards with no onboard LED (and a Pico 2 W)
+cannot show this. Do not switch the board off or reset it until the game appears.
+Games in the [recently played](#recently-played-games) list marked `[READY]` skip the
+wait altogether.
 
 It is detected at boot, so no separate binary is needed. You have it on the Fruit Jam, the Metro RP2350 and the Pico Computer 3, on a Murmulator or an RP2350-PiZero with a PSRAM chip fitted, and on a [Pimoroni Pico Plus 2](https://shop.pimoroni.com/products/pimoroni-pico-plus-2?variant=42092668289107) in any build that takes a Pico-shaped board — the breadboard/[PicoNES PCB](#picones-pcb) build (`-c2`), the Pimoroni Pico DV Demo Base (`-c1`) and the Spotpear board (`-c10`).
 
@@ -386,11 +409,11 @@ Gamepad buttons:
 - LEFT/RIGHT: next/previous page.
 - Button2: open folder, or start the selected game.
 - Button1: back to the parent folder.
-- START: show [box art and game info](#box-art-and-game-info).
+- START: show [the box art and game information](#metadata).
 - Button3: show the list of [recently played games](#recently-played-games).
-- SELECT: open the settings menu. Here you can change things like the screen mode, scanlines, the game sound, [frame skip](#frame-skip), [usb drive mode](#usb-drive-mode), the framerate display, the [Genesis pad](#3-and-6-button-games), the menu colours, the overscan fix for the menus and settings specific to your board. The same menu can be opened while a game is running.
+- SELECT: open the settings menu. Here you can change things like the screen mode, scanlines, the game sound, [frame skip](#frame-skip), [usb drive mode](#usb-drive-mode), the framerate display, the [Genesis pad](#3-and-6-button-games), the [theme](#graphical-menu), the overscan fix for the menus and settings specific to your board. The same menu can be opened while a game is running.
 
-**Overscan fix in menu** is meant for TVs that cut off the edges of the picture: **Rows** leaves the top and bottom text rows of the menus blank, **Rows & columns** also leaves the first and last columns blank. The effect is shown while the setting is changed, and it applies to the menus only, not to the game picture. The color palette is shown only while one of the two menu color entries is selected, which leaves room for more entries on one page. In the settings menu, press SELECT on any setting to jump straight to the SAVE/CANCEL/DEFAULT row. Changes are only applied when **SAVE** is selected.
+**Overscan fix in menu** is meant for TVs that cut off the edges of the picture: **Rows** leaves the top and bottom text rows of the menus blank, **Rows & columns** also leaves the first and last columns blank. The effect is shown while the setting is changed, and it applies to the menus only, not to the game picture. Changes are saved when the settings are closed, see [Graphical menu](#graphical-menu).
 
 **Controller Test** shows which buttons a controller sends. Hold SELECT + UP for two seconds to leave it.
 
@@ -398,9 +421,22 @@ When using a USB keyboard:
 - Cursor keys: up, down, left, right
 - Z: back to the parent folder
 - X: open folder, or start the selected game
-- S: show box art and game info
+- S: show the box art and game information
 - C: show the list of recently played games
 - A: acts as the SELECT button
+
+## Graphical menu
+
+![The graphical menu: list of games, game information, settings during a game and splash screen](assets/screenshots/menu.png)
+
+- The list shows the box art and details of the selected game. This requires the [metadata pack](#metadata); without it a QR code with the download link of the pack is shown. With **Box art in list** in the settings menu turned off, the list uses the full width of the screen; START still shows the game information.
+- The settings, the screens opened from them and messages open in a panel. During a game, the game remains visible around and through the panel.
+- Changed settings are saved when the settings are closed, also when that is done with an entry such as *Quit game*. **UNDO** takes back the changes made since the settings were opened, and **DEFAULT** restores the default values; SELECT goes to these two buttons. A change that restarts the board asks for confirmation first.
+- The colors are selected with **Theme** in the settings menu: *Dark*, *Light* or *NES grey*.
+- The picture of the splash screen shows a game playing on the television: a title screen and a few seconds of the game, repeated for as long as the splash screen is shown.
+- A short tune is played with the splash screen, and the line under the title ends in a firework on its last chord. After that the title changes color. The menu then opens as a circle from the firework. On HDMI and DVI the tune starts 4 seconds after the video signal, because a monitor needs a few seconds before it shows a picture. Any button closes the splash screen and ends the tune. The tune can be turned off with **Startup tune** in the settings menu.
+- With **Button clicks** in the settings menu, a short click is heard when a button is pressed in the menu. It is off by default.
+- **System info** in the settings menu shows the version, the board the program was built for, a QR code that links to this repository, and the available space and size of the SD card, the flash memory, the internal SRAM and, when it is fitted, PSRAM.
 
 ## Frame skip
 
@@ -551,11 +587,15 @@ A few cartridge games use a Sega CD when one is attached, such as *Pier Solar an
 
 *Pier Solar* keeps its saved games in a memory chip of its own, which is saved like cartridge save memory, see [Saved games](#saved-games). At 8 MB the rom does not fit in PSRAM beside the disc, so it is written to flash the first time, as described in [Large games](#large-games).
 
-## Box art and game info
+## Metadata
 
-Download the metadata pack from the [releases page](https://github.com/PicoPlus-devel/pico-genesisPlus/releases/latest/download/GenesisPlusMetadata.zip) and extract its contents to the root of the SD card. It contains box art and game information for many games. Select a rom in the menu and press START to see it. The screensaver shows random box art.
+Download the [metadata pack](https://github.com/PicoPlus-devel/pico-genesisPlus/releases/latest/download/GenesisPlusMetadata.zip) and extract its contents to the root of the SD card. It contains box art and game information for many games. The menu shows them for the selected game; press START for the full description. The screensaver shows random box art.
 
-<img width="1920" height="1080" alt="Menu showing box art and game information" src="https://github.com/user-attachments/assets/2d9a7663-1ea2-46b4-81d9-70c8f7478b5f" />
+<img src="assets/screenshots/info.png" width="640" alt="Box art, details and the description of Sonic The Hedgehog on the information screen">
+
+Copying the pack with a card reader is much faster than with [USB drive mode](#usb-drive-mode).
+
+Cartridge games are recognized by their contents, so the file name does not matter. [MD+ games](#md-games) are recognized by the name of the disc image: the title of the original game with `MD+` before or after it, for example `Streets of Rage 2 MD+.cue`. Text in parentheses or brackets is ignored. The pack does not contain Sega CD games.
 
 ## Known limitations
 
@@ -690,7 +730,7 @@ Gwenesis is itself built out of other people's work:
 
 ### AI assistance
 
-[Anthropic Claude Opus 4.7, Opus 5 and Opus 5.5](https://www.anthropic.com/claude/opus) assisted with:
+[Anthropic Claude Opus 4.7, Opus 5, Opus 5.5 and Opus 5.6](https://www.anthropic.com/claude/opus) assisted with:
 
 - rebuilding the emulator core from clean upstream Gwenesis sources, and writing up every port change in `gwenesis/PORTING.md`
 - the new sound engine: the catch-up timestamps, the resampling, and moving sound generation onto the second core
@@ -706,4 +746,5 @@ Gwenesis is itself built out of other people's work:
 - porting the Sega CD, MD+ and *Pier Solar* support from PicoDrive, with the multi-disc handling and the BIOS selection
 - the Video Clock Fix setting, and the HDMI clock setup at 384 MHz that replaced it
 - interlace mode, for the two-player mode of *Sonic the Hedgehog 2*
+- the graphical menu, its splash picture and tune, and the additions to the metadata pack
 - general bug fixes, and rewrites of this readme and the changelog

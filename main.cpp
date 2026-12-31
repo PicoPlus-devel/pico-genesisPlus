@@ -29,7 +29,6 @@ FRENS_ATTRACT_DIRS("/roms/MD");
 #include "menu_settings.h"
 #if HSTX
 #include "romflash.h"
-#include "progress_bar.h"
 #endif
 #if PICO_RP2350 && PSRAM_CS_PIN
 #include "PicoPlusPsram.h"
@@ -181,7 +180,7 @@ const int8_t g_settings_visibility_md[MOPT_COUNT] = {
     [MOPT_EXIT_GAME]                 = 0,  // Always visible when in-game.
     [MOPT_RESET_GAME]                = 0,  // Always visible when in-game.
     [MOPT_REBOOT_TO_LOADER]          = BOOTLOADER_BUILD, // Only when built for the loader
-    [MOPT_SAVE_RESTORE_STATE]        = 0,  // Savestates are not implemented in this port
+    [MOPT_SAVE_RESTORE_STATE]        = -1, // Not implemented in this port; 0 would still show it in-game
     [MOPT_SCREENMODE]                = 1,
     [MOPT_SCANLINES]                 = 0,  // Superseded by Screen Mode
     [MOPT_SCANLINE_TYPE]             = HSTX,
@@ -536,6 +535,7 @@ int ProcessAfterFrameIsRendered()
 #if GENESIS_SEGACD
         saveCdBram();
 #endif
+        gwsnd_wait_idle(); // the menu's sounds go to the same output
         abSwapped = 1;
         int rval = showSettingsMenu(true);
         abSwapped = 0;
@@ -1728,31 +1728,9 @@ static size_t romHeadLen = 0;
 static constexpr int GEN_RESUME_SCRATCH = 5;
 static constexpr uint32_t GEN_RESUME_MAGIC = 0x6E5F1A54u;
 
-/* Decimal conversion for the flash status line, without pulling printf into
-   a callback that runs between flash operations. */
-static int u32ToDec(char *out, uint32_t v)
-{
-    char tmp[10];
-    int n = 0;
-    do
-    {
-        tmp[n++] = (char)('0' + (v % 10));
-        v /= 10;
-    } while (v);
-    for (int i = 0; i < n; i++)
-        out[i] = tmp[n - 1 - i];
-    return n;
-}
-
-/* Progress bar during a ROM-to-flash write. Colours are RGB555 literals so
-   nothing is read from a palette in flash. The bar is built with
-   PROGRESS_BAR_IN_SRAM=0: romflash.cpp puts QMI M0 back to a working timing
-   inside every erase/program, so these calls always run against healthy
-   flash, and SRAM is better spent on the emulator. */
-#define PB_COL_BORDER 0x0000u /* black */
-#define PB_COL_EMPTY 0x7FFFu  /* white */
-#define PB_COL_FILL 0x03E0u   /* green */
-
+/* Progress screen during a ROM-to-flash write. romflash.cpp puts QMI M0 back
+   to a working timing inside every erase/program, so the drawing always runs
+   against healthy flash. */
 static void romflashProgress(int phase, uint32_t done, uint32_t total)
 {
     /* Erase is the long pole, so give it most of the bar. */
@@ -1767,23 +1745,8 @@ static void romflashProgress(int phase, uint32_t done, uint32_t total)
         return;
     last = pct;
 
-    char st[32];
-    const char *what = (phase == ROMFLASH_ERASE) ? "Erasing " : "Writing ";
-    int n = 0;
-    while (what[n] && n < 12)
-    {
-        st[n] = what[n];
-        n++;
-    }
-    n += u32ToDec(st + n, done / 1024u);
-    st[n++] = '/';
-    n += u32ToDec(st + n, total / 1024u);
-    st[n++] = ' ';
-    st[n++] = 'K';
-    st[n++] = 'B';
-    st[n] = 0;
-    progress_bar_draw_status(st, PB_COL_EMPTY, PB_COL_BORDER);
-    progress_bar_draw(pct, 100, PB_COL_FILL, PB_COL_EMPTY, PB_COL_BORDER);
+    /* One bar for both phases: the numbers count the whole job. */
+    Frens::flashProgressUpdate((uint32_t)((uint64_t)total * pct / 100u), total);
 }
 
 /* The menu hands back ROM_FILE_ADDR == 0 for a file too large to preload into
@@ -1811,20 +1774,19 @@ static uintptr_t prepareOversizeRom(const char *path, size_t romSize, bool resum
     if (!resumed && !romflash_holds(path, romSize))
     {
         const char *shortName = Frens::GetfileNameFromFullPath((char *)path);
-        char sizeLine[40];
-        snprintf(sizeLine, sizeof(sizeLine), "%u KB - takes about a minute",
+        char sizeLine[80];
+        snprintf(sizeLine, sizeof(sizeLine), "Writing %u KB takes about a minute. The board restarts when it is done.",
                  (unsigned)(headLen / 1024));
-        if (!menuConfirmPrompt("This game is too big for RAM and",
-                               "must be written to flash first.", sizeLine))
+        if (!menuConfirmPrompt("Write this game to flash memory?",
+                               "It is too big for RAM.", sizeLine))
         {
             printf("romflash: user declined the write\n");
             return 0;
         }
-        menuNoticeScreen("Writing to flash memory", shortName,
-                         "Do not power off.", "The console restarts when done.");
-        progress_bar_draw(0, 100, PB_COL_FILL, PB_COL_EMPTY, PB_COL_BORDER);
+        Frens::flashProgressBegin("Writing game to flash memory", shortName);
         if (!romflash_program(path, romSize, romflashProgress))
         {
+            Frens::flashProgressEnd(false);
             snprintf(ErrorMessage, ERRORMESSAGESIZE, "Flash write failed");
             return 0;
         }

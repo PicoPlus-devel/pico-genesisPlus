@@ -226,6 +226,16 @@ int gwsnd_offload_start(int is_pal)
     return 1;
 }
 
+/* Core0, between frames: wait until core1 has made all the sound of the
+   last one. It then makes none until core0 goes on, so another producer
+   (the settings menu) can use the sink. */
+void gwsnd_offload_wait_idle(void)
+{
+    absolute_time_t deadline = make_timeout_time_ms(20);
+    while (engine_attached && (*(volatile uint32_t *)&core1_epoch != core0_epoch || in_task) && !time_reached(deadline))
+        tight_loop_contents();
+}
+
 void gwsnd_offload_stop(void)
 {
     /* Order matters: clear the gate first so any invocation that starts

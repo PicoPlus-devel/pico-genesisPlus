@@ -17,7 +17,23 @@ extern int vdp_68k_irq_ack(int int_level);
 /* ================================ INCLUDES ============================== */
 /* ======================================================================== */
 
-#ifndef BUILD_TABLES
+#include "m68kconf.h"
+
+#if M68KI_FUSED_DISPATCH
+/* PORT: the table that holds the handlers and the cycles, below. The cycle
+   table is not needed beside it. */
+#include <stdint.h>
+#if UINTPTR_MAX > 0xFFFFFFFFu
+typedef uint64_t m68ki_fused_t;
+#define M68KI_FUSED_SHIFT 56
+#define M68KI_FUSED_BASE ((m68ki_fused_t)0)
+#else
+typedef uint32_t m68ki_fused_t;
+#define M68KI_FUSED_SHIFT 26
+#define M68KI_FUSED_BASE ((m68ki_fused_t)0x10000000u) /* XIP_BASE */
+#endif
+static const m68ki_fused_t m68ki_fused[0x10000];
+#elif !defined(BUILD_TABLES)
   #if defined(GWENESIS_S68K) && GWENESIS_S68K != 0
     #include "s68ki_cycles_full.h"
   #elif !defined(TABLES_FULL)
@@ -27,7 +43,6 @@ extern int vdp_68k_irq_ack(int int_level);
   #endif
 #endif
 
-#include "m68kconf.h"
 #include "m68kcpu.h"
 #include "m68kops.h"
 #include "gwenesis_savestate.h"
@@ -44,16 +59,6 @@ extern int vdp_68k_irq_ack(int int_level);
    the entry. The cycles charged are those of REG_IR after the handler, as
    with the jump table: m68k_set_irq_delay() runs the next instruction from
    inside a handler and leaves its opcode there. */
-#include <stdint.h>
-#if UINTPTR_MAX > 0xFFFFFFFFu
-typedef uint64_t m68ki_fused_t;
-#define M68KI_FUSED_SHIFT 56
-#define M68KI_FUSED_BASE ((m68ki_fused_t)0)
-#else
-typedef uint32_t m68ki_fused_t;
-#define M68KI_FUSED_SHIFT 26
-#define M68KI_FUSED_BASE ((m68ki_fused_t)0x10000000u) /* XIP_BASE */
-#endif
 #define M68KI_FUSED(first, last, name, cyc)                                \
   [first ... last] = (m68ki_fused_t)(uintptr_t)name - M68KI_FUSED_BASE +   \
                      ((m68ki_fused_t)(cyc) << M68KI_FUSED_SHIFT),
@@ -81,7 +86,7 @@ static const m68ki_fused_t m68ki_fused[0x10000] =
 #define M68KI_EXECUTE()                                    \
   do {                                                     \
     m68ki_instruction_jump_table[REG_IR]();                \
-    USE_CYCLES(CYC_INSTRUCTION[REG_IR]);                   \
+    USE_CYCLES(CYC_INSTRUCTION(REG_IR));                   \
   } while (0)
 #define M68KI_EXECUTE_ONLY() m68ki_instruction_jump_table[REG_IR]()
 #endif
@@ -303,7 +308,7 @@ void m68k_set_irq_delay(unsigned int int_level)
     if ((REG_IR & 0xF000) != 0x2000)
     {
       /* Finish executing current instruction */
-      USE_CYCLES(CYC_INSTRUCTION[REG_IR]);
+      USE_CYCLES(CYC_INSTRUCTION(REG_IR));
 
       /* One instruction delay before interrupt */
       irq_latency = 1;
@@ -383,7 +388,7 @@ void GW_SRAM_FUNC(m68k_run)(unsigned int cycles)
       m68k_op_hist[REG_IR]++;
 #endif
 
-//    printf("PC=%x IR=%x CYCLES=%d \n",m68k.pc,REG_IR,CYC_INSTRUCTION[REG_IR]);
+//    printf("PC=%x IR=%x CYCLES=%d \n",m68k.pc,REG_IR,CYC_INSTRUCTION(REG_IR));
 
     /* Execute instruction (PORT: m68kconf.h, M68KI_FUSED_DISPATCH) */
     M68KI_EXECUTE();
@@ -395,7 +400,7 @@ void GW_SRAM_FUNC(m68k_run)(unsigned int cycles)
 
 int m68k_cycles(void)
 {
-  return CYC_INSTRUCTION[REG_IR];
+  return CYC_INSTRUCTION(REG_IR);
 }
 
 int m68k_cycles_run(void)
